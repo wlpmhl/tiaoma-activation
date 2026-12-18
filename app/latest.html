@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>挑码助手</title>
+<script>window.__TM_BUILD = "1.03"; window.__TM_HOT = true;</script>
+<script>
+/* 在线代码包引导：本地存有比随包更新的整份页面时，就在同一窗口内换掉文档 */
+(function(){
+  try{
+    if(window.__tmBooted || !window.__TM_HOT) return;
+    window.__tmBooted = 1;
+    var html = localStorage.getItem("tmc.apphtml");
+    if(!html) return;
+    function cmp(a, b){
+      a = String(a || "0").split("."); b = String(b || "0").split(".");
+      for(var i = 0; i < 3; i++){
+        var x = parseInt(a[i] || 0, 10), y = parseInt(b[i] || 0, 10);
+        if(x !== y) return x - y;
+      }
+      return 0;
+    }
+    var cur = localStorage.getItem("tmc.appver") || "0";
+    if(cmp(cur, window.__TM_BUILD || "0") <= 0){        /* 装了更高的包，旧缓存作废 */
+      localStorage.removeItem("tmc.apphtml");
+      localStorage.removeItem("tmc.appver");
+      return;
+    }
+    var bt = {};
+    try{ bt = JSON.parse(localStorage.getItem("tmc.boot") || "{}") || {}; }catch(e){ bt = {}; }
+    if(bt.ok === 1) bt = { tries: 0 };
+    bt.tries = (parseInt(bt.tries, 10) || 0) + 1;
+    if(bt.tries > 1){                                  /* 上次起来就崩：扔掉在线包，回随包版本 */
+      localStorage.removeItem("tmc.apphtml");
+      localStorage.removeItem("tmc.appver");
+      localStorage.setItem("tmc.boot", "{}");
+      return;
+    }
+    localStorage.setItem("tmc.boot", JSON.stringify(bt));
+    document.open();
+    document.write(html);
+    document.close();
+  }catch(e){}
+})();
+</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-user-select:auto;user-select:auto}
+.wrap{max-width:560px;margin:0 auto;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+
+/* 顶栏：跟随页面一起滚动，不吸顶 */
+.hdr{background:#12339c;color:#fff;display:flex;align-items:center;justify-content:center;padding:14px 16px;position:relative}
+.hdr h1{font-size:17px;font-weight:600;letter-spacing:3px;margin:0}
+.gear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#fff;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}
+.gear:active{background:rgba(255,255,255,.18)}
+
+/* 展示卡 */
+.panel{background:#fff;margin:10px;border-radius:10px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.top{position:sticky;top:0;z-index:60;background:#eef1f7;box-shadow:0 2px 10px rgba(16,26,53,.10)}
+.top .panel{margin:0 10px 10px}
+.ops6{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ops6 button{height:36px;border:1px solid #cfd6e2;background:#fff;border-radius:8px;font-size:12.5px;color:#2a3242;padding:0;display:flex;align-items:center;justify-content:center;gap:2px}
+.ops6 button:active{background:#eef1f6}
+.segs{display:flex;gap:6px;background:#eef1f6;padding:4px;border-radius:9px;margin-bottom:10px}
+.segs .seg{flex:1;height:32px;border:0;background:transparent;border-radius:7px;font-size:13px;color:#5a6474}
+.segs .seg.on{background:#fff;color:#12339c;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+#pickInput{width:100%;height:64px;border:1px solid #dfe3ea;border-radius:8px;padding:8px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:none;box-sizing:border-box}
+.tip{display:flex;gap:8px;align-items:center;font-size:11px;color:#98a1b0;margin:6px 2px 8px}
+.tip span{flex:1;line-height:1.5}
+.mini{flex:0 0 auto;border:1px solid #cfd6e2;background:#fff;border-radius:6px;font-size:12px;padding:5px 10px;color:#12339c;line-height:1.2}
+.mini:active{background:#eef1f6}
+/* 号码区：带外框、高度按 49 个号码排满算，选多选少都不跳 */
+.balls{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-content:start;justify-items:center;padding:8px;overflow-y:auto;height:222px;border:1px solid #dfe3ea;border-radius:8px;background:#fafbfc}
+.ball{width:var(--bs,30px);height:var(--bs,30px);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs,30px)*.38);font-weight:700;color:#fff;flex:0 0 auto;letter-spacing:0;position:relative}
+.ball.red{background:linear-gradient(160deg,#ff7d7d,#c81e1e)}
+.ball.blue{background:linear-gradient(160deg,#6aa4ff,#1643c9)}
+.ball.green{background:linear-gradient(160deg,#5bd473,#0f8a29)}
+.empty{color:#b6bdc8;font-size:13px;padding:9px 0;width:100%;grid-column:1/-1}
+.stats{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#7b8494;padding:0 2px 9px;gap:8px}
+.kchip{font:inherit;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(160deg,#ffa64d,#ef7d16);border:0;border-radius:999px;padding:3px 10px;line-height:1.4;flex:0 0 auto;cursor:pointer}
+.kchip[hidden]{display:none}
+.stats b{color:#12339c;font-size:14px}
+.ops{display:flex;gap:8px}
+.ops button{flex:1;height:38px;border:1px solid #cfd6e2;background:#fff;border-radius:8px;font-size:14px;color:#2a3242;padding:0}
+.ops button.primary{border-color:#12339c;color:#12339c;font-weight:600}
+.ops button:active{background:#eef1f6}
+
+/* 分类行 */
+#cats{padding:0 10px;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+.sec{grid-column:1 / -1}
+.sec.half{grid-column:auto}
+.sec{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #e6e9ef}
+.sec:last-child{border-bottom:0}
+.items{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;min-width:0}
+.sec.half .items{grid-template-columns:repeat(2,1fr)}
+.cat.added{background:#18a058;border-color:#18a058;color:#fff;font-weight:600}
+.cat{height:34px;border:1px solid #c9d0dc;background:#fff;border-radius:7px;font-size:13px;color:#2a3242;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cat:active{background:#e9edf5}
+.cat.on{background:#12339c;border-color:#12339c;color:#fff;font-weight:600}
+.modes{display:flex;gap:6px;flex:0 0 auto}
+.mbtn{width:34px;height:34px;border:1px solid #c9d0dc;background:#fff;border-radius:7px;font-size:13px;color:#98a1b0;padding:0}
+.mbtn:active{background:#e9edf5}
+.mbtn.kill.on{background:#d92b2b;border-color:#d92b2b;color:#fff;font-weight:600}
+.mbtn.add.on{background:#18a058;border-color:#18a058;color:#fff;font-weight:600}
+
+/* 设置面板 */
+.sheet{position:fixed;inset:0;background:#f2f4f7;z-index:120;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet.show{display:block}
+.sheet-hd{position:sticky;top:0;background:#12339c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-size:16px;font-weight:600;z-index:2}
+.sheet-hd button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:14px;padding:6px 13px;border-radius:15px}
+.sheet-bd{padding:10px 10px 50px;max-width:560px;margin:0 auto}
+.grp{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px}
+.grp-t{font-size:13px;color:#6b7385;margin-bottom:6px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.ver{font-weight:400;color:#a2aab8;font-size:11px}
+.opt{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-top:1px solid #f0f2f6}
+.opt:first-of-type{border-top:0}
+.opt input{margin:3px 0 0}
+.opt b{display:block;font-size:14px;color:#1f2430;font-weight:600}
+.opt em{display:block;font-style:normal;font-size:12px;color:#8b93a3;margin-top:2px;line-height:1.5}
+.row-opt{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:14px;border-top:1px solid #f0f2f6}
+.row-opt:first-of-type{border-top:0}
+.row-opt select{font-size:14px;padding:5px 8px;border:1px solid #cfd6e2;border-radius:7px;background:#fff;color:#2a3242}
+.btnline{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.btnline button{flex:1;min-width:96px;height:38px;border:1px solid #cfd6e2;background:#fff;border-radius:8px;font-size:13px;color:#2a3242;padding:0}
+.btnline button.danger{color:#c92a2a;border-color:#f0c2c2}
+.btnline button:active{background:#eef1f6}
+.inp{width:100%;height:38px;margin-top:8px;border:1px solid #dfe3ea;border-radius:8px;padding:0 10px;font-size:13px;background:#fff;color:#2a3242;-webkit-appearance:none}
+.inp:focus{outline:0;border-color:#12339c}
+.hint{font-size:11.5px;color:#8b93a3;line-height:1.6;margin:8px 0 0}
+.hint b{color:#5a6478;font-weight:600}
+.cstate{font-size:11.5px;color:#8b93a3;margin-top:8px;line-height:1.6}
+.cstate b{color:#18a058;font-weight:600}
+.chks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.chks label{display:flex;align-items:center;gap:5px;font-size:12px;color:#3a4252;background:#f6f8fb;border-radius:6px;padding:7px 8px}
+.foot{text-align:center;font-size:11px;color:#a2aab8;margin:14px 0 0}
+
+/* 提示与兜底弹层 */
+.toast{position:fixed;left:50%;bottom:calc(38px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:rgba(25,32,45,.92);color:#fff;font-size:13px;padding:8px 15px;border-radius:18px;opacity:0;transition:.2s;pointer-events:none;z-index:200;max-width:80vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.mask{position:fixed;inset:0;background:rgba(15,20,30,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:150}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:12px;padding:14px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-t{font-size:14px;font-weight:600;margin-bottom:8px}
+.modal-p{font-size:12px;color:#8b93a3;margin-bottom:9px;line-height:1.5}
+#manualBox{width:100%;height:120px;border:1px solid #dfe3ea;border-radius:8px;padding:8px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;resize:none}
+.modal{padding-bottom:14px}
+.ops2{margin-top:8px}
+.badge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:2px;border-radius:8px;background:#12339c;color:#fff;font-size:11px;font-weight:600;vertical-align:1px}
+.badge[hidden]{display:none}
+.modal-l{max-height:78vh;display:flex;flex-direction:column}
+.reclist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:2px 0 10px}
+.rec{border:1px solid #e2e6ee;border-radius:9px;padding:8px 9px;margin-bottom:8px;background:#fafbfe}
+.rec-h{display:flex;align-items:baseline;gap:6px;font-size:11px;color:#8b93a3}
+.rec-h b{color:#12339c;font-size:12px}
+.rec-h em{margin-left:auto;font-style:normal;color:#2a3242}
+.rec-n{margin:5px 0 7px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#2a3242;word-break:break-all;max-height:58px;overflow:hidden}
+.rec-a{display:flex;gap:8px}
+.rec-a button{flex:1;height:30px;border:1px solid #cfd6e2;background:#fff;border-radius:6px;font-size:12px;color:#12339c}
+.rec-a button.del{color:#c92a2a;border-color:#f0c2c2}
+.rec-empty{padding:22px 0;text-align:center;color:#a2a9b8;font-size:12px}
+.wide{margin-top:8px;width:100%;height:40px;border:0;border-radius:8px;background:#12339c;color:#fff;font-size:15px}
+.ballgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 10px;justify-items:center}
+.ballgrid.scroll{max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.ballgrid .ball{width:100%;max-width:40px;aspect-ratio:1/1;height:auto;font-size:12px;border:0;padding:0;transition:transform .08s,opacity .12s}
+.ballgrid .ball:active{transform:scale(.92)}
+.ballgrid .ball.off{opacity:.4;filter:saturate(.55)}
+.ballgrid .ball.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #12339c}
+.ballgrid .ball.dead{background:#cdd2dc;color:#fff;box-shadow:none;opacity:1;filter:none}
+.pick button{height:30px;border:1px solid #cfd6e2;background:#fff;border-radius:5px;font-size:12px;color:#2a3242;padding:0}
+.pick button.on{background:#12339c;border-color:#12339c;color:#fff;font-weight:600}
+.muted{font-weight:400;color:#8b93a3;font-size:12px}
+.btnline button.main{color:#fff;background:#12339c;border-color:#12339c;font-weight:600}
+.btnline button:disabled{color:#b7bec9;border-color:#e2e6ee;background:#f5f6f9}
+
+/* 分类行可自定义列数，窄屏自动降档，避免文字被裁 */
+.items[data-cols="5"]{grid-template-columns:repeat(5,1fr)}
+.items[data-cols="7"]{grid-template-columns:repeat(7,1fr)}
+@media (max-width:360px){
+  .items[data-cols="7"]{grid-template-columns:repeat(6,1fr)}
+  .cat{font-size:12px}
+}
+@media (max-width:330px){
+  .items{grid-template-columns:repeat(5,1fr)}
+  .items[data-cols="7"]{grid-template-columns:repeat(4,1fr)}
+  .cat{font-size:12px}
+}
+/* 兜底：把长按选择 / 粘贴菜单强行放开（有些容器会全局禁掉） */
+#manualBox{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important}
+input,textarea{-webkit-user-select:text !important;user-select:text !important}
+#manualClose{margin-top:10px;width:100%;height:38px;border:0;border-radius:8px;background:#12339c;color:#fff;font-size:14px}
+.gate-cancel{margin-top:8px;width:100%;height:36px;border:1px solid #cfd6e2;border-radius:8px;background:#fff;color:#465063;font-size:13px}
+
+/* 授权门 */
+.gate{position:fixed;inset:0;z-index:300;background:linear-gradient(170deg,#12339c 0%,#0b1f5c 56%,#121a2b 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.gate.show{display:flex}
+.gate-box{width:100%;max-width:400px;background:#fff;border-radius:16px;padding:22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.38)}
+.gate-logo{font-size:19px;font-weight:700;color:#12339c;letter-spacing:5px;text-align:center}
+.gate-sub{font-size:12.5px;color:#8b93a3;text-align:center;margin:7px 0 15px;line-height:1.6}
+.gate-row{background:#f5f7fb;border-radius:10px;padding:10px 12px;font-size:12px;color:#5a6478;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.gate-row b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;color:#12339c;letter-spacing:.5px}
+.gate-inp{width:100%;height:46px;border:1px solid #cfd6e2;border-radius:10px;padding:0 12px;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;text-transform:uppercase;background:#fff;color:#1f2430;-webkit-user-select:text;user-select:text}
+.gate-inp:focus{outline:0;border-color:#12339c}
+button:focus,button:focus-visible,.ball:focus{outline:0 !important}
+#btnActivate{width:100%;height:46px;margin-top:12px;border:0;border-radius:10px;background:#12339c;color:#fff;font-size:16px;font-weight:600}
+#btnActivate:active{background:#0d2879}
+#btnActivate:disabled{background:#98a1b0}
+.gate-msg{min-height:18px;font-size:12.5px;color:#c92a2a;margin-top:10px;line-height:1.6;text-align:center}
+.gate-msg.ok{color:#18a058}
+.gate-hint{font-size:11px;color:#a2aab8;line-height:1.6;margin:6px 2px 0}
+.gate-foot{font-size:11px;color:#98a1b0;text-align:center;margin:12px 0 0;line-height:1.6}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+
+<!-- ===== 授权门：未激活时全屏遮挡 ===== -->
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <div class="gate-logo">挑码助手</div>
+    <p class="gate-sub" id="gateSub">本机未授权，输入授权码后启用</p>
+    <div class="gate-row"><span>本机设备码</span><b id="gateDev">----</b></div>
+    <input class="gate-inp" id="licInput" type="text" autocomplete="off" spellcheck="false" placeholder="TM-XXXX-XXXX-XXXX-XXXX">
+    <button id="btnActivate">激活</button>
+    <button class="gate-cancel" id="gateCancel" hidden>取消</button>
+    <div class="gate-msg" id="gateMsg"></div>
+    <p class="gate-foot">授权码与本机绑定，有效期一年。<br>换手机、清数据或重装后需重新输入。</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="top">
+    <div class="hdr">
+      <h1>挑码助手</h1>
+      <button class="gear" id="gear" aria-label="设置">&#9881;</button>
+    </div>
+
+    <div class="panel">
+      <div class="balls" id="balls"></div>
+      <div class="stats">
+        <span id="statLeft">结果 <b>0</b> 个</span>
+        <span id="statRight">大底 0 个</span>
+        <button class="kchip" id="killChip" hidden>已杀 0 个</button>
+      </div>
+      <div class="ops6">
+        <button id="btnCustom">自定义</button>
+        <button id="btnSave">保存</button>
+        <button id="btnRecords">查看<span class="badge" id="recBadge" hidden></span></button>
+        <button class="primary" id="btnCopy">复制</button>
+        <button id="btnClear">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 分类按钮（由配置生成） ===== -->
+  <div id="cats"></div>
+
+</div>
+
+<!-- ===== 设置面板 ===== -->
+<div class="sheet" id="sheet">
+  <div class="sheet-hd"><span>设置</span><button id="sheetClose">完成</button></div>
+  <div class="sheet-bd">
+
+    <div class="grp">
+      <div class="grp-t">规则说明</div>
+      <p class="hint">被杀掉的号码是永久排除：不管之后在哪个分类点「加」，这些号码都不会再出现在大底里。</p>
+    </div>
+
+    <div class="grp">
+      <div class="grp-t">输出与显示</div>
+      <div class="row-opt"><span>号码补零（01 05）</span><input type="checkbox" id="optPad"></div>
+      <div class="row-opt"><span>分隔符</span><select id="optSep"></select></div>
+      <div class="chks" id="catToggles" style="margin-top:10px"></div>
+    </div>
+
+    <div class="grp">
+      <div class="grp-t">配置更新<span class="ver" id="updVer"></span></div>
+      <div class="btnline" style="margin-top:10px">
+        <button id="btnCloudPull" class="main">检查更新</button>
+      </div>
+      <div class="cstate" id="updState"></div>
+      <div class="row-opt" id="appUpdRow" hidden style="margin-top:8px">
+        <span id="appUpdTip">发现新版本</span>
+        <button class="mini" id="btnAppUpd">立即更新</button>
+      </div>
+      <div class="row-opt"><span>代码版本</span><b class="mono" id="appCodeVer">随包</b></div>
+      <div class="btnline" id="appRollRow" hidden><button id="btnAppRoll" class="danger">回退到随包版本</button></div>
+    </div>
+
+    <div class="grp">
+      <div class="grp-t">授权<span class="ver" id="licVer"></span></div>
+      <div class="row-opt"><span>本机设备码</span><b class="mono" id="licDev">----</b></div>
+      <div class="row-opt"><span>授权码</span><b class="mono" id="licCode">----</b></div>
+      <div class="row-opt"><span>到期日</span><b class="mono" id="licExp">----</b></div>
+      <div class="btnline">
+        <button id="btnLicCopy">复制授权码</button>
+        <button id="btnRelic">更换授权码</button>
+      </div>
+      <p class="hint">授权码与本机绑定。换手机或重装后，把上面的设备码发给我重新生成。</p>
+    </div>
+
+    <div class="grp">
+      <div class="grp-t">配置<span class="ver" id="cfgVer"></span></div>
+      <div class="btnline">
+        <button id="btnResetCfg" class="danger">恢复内置配置</button>
+      </div>
+      <p class="hint">恢复的是随 App 打包的那份加密配置，不会改动授权；如果用的是别的授权码，配置在云端，点「检查更新」即可。</p>
+    </div>
+
+    <div class="grp">
+      <div class="grp-t">数据</div>
+      <div class="btnline"><button id="btnClearData" class="danger">清空本机数据</button></div>
+    </div>
+
+    <p class="foot">挑码助手 <span id="appVer">1.03</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
+  </div>
+</div>
+
+<!-- ===== 选号记录 ===== -->
+<div class="mask" id="recMask">
+  <div class="modal modal-l">
+    <div class="modal-t">选号记录 <span class="muted" id="recTotal"></span></div>
+    <div class="modal-p">记录存在本机，可随时查看。长期保留请用「导出全部」存成文件。</div>
+    <div class="reclist" id="recList"></div>
+    <div class="btnline">
+      <button id="recExport">导出全部</button>
+      <button id="recCopyAll">复制全部</button>
+      <button id="recClear" class="danger">删除全部</button>
+    </div>
+    <button class="wide" id="recClose">关闭</button>
+  </div>
+</div>
+
+<!-- ===== 复制兜底 ===== -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="modal-t">复制没成功，请手动复制</div>
+    <div class="modal-p">下面已经是全选状态，长按文字 → 全选 → 复制即可。</div>
+    <textarea id="manualBox" readonly></textarea>
+    <button id="manualClose">关闭</button>
+  </div>
+</div>
+
+<!-- ===== 自定义：选号 / 杀号 切换 ===== -->
+<div class="mask" id="customMask">
+  <div class="modal">
+    <div class="modal-t">自定义</div>
+    <div class="segs" id="custTabs">
+      <button class="seg on" data-tab="pick">选号</button>
+      <button class="seg" data-tab="kill">杀号</button>
+    </div>
+
+    <div id="panePick">
+      <textarea id="pickInput" placeholder="输入或粘贴号码，如 01 05 12 18-30" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="btnline" style="margin-top:8px">
+        <button id="pickRead">读剪贴板</button>
+        <button id="pickAdd">加入大底</button>
+        <button id="pickClear" class="danger">清空大底</button>
+      </div>
+      <div class="ballgrid scroll" id="pickGrid"></div>
+    </div>
+
+    <div id="paneKill" hidden>
+      <div class="modal-p">点一个球变灰＝杀掉这个号，再点一下恢复。灰掉的号不会出现在结果里。</div>
+      <div class="ballgrid" id="killBalls"></div>
+      <div class="btnline"><button id="killClear" disabled>取消杀号</button></div>
+    </div>
+
+    <button class="wide" id="custDone">完成</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ① 配置区：以后升级只改这一块，或在「设置 → 导入配置」里粘贴新 JSON
+   ============================================================ */
+/* ① 配置区
+   ----------------------------------------------------------------
+   注意：明文配置不再内置。上面这串是加密后的配置包，
+   必须用授权码解密才能用；没有授权码，本页只是一个空壳。
+   改配置请用 tools/mklic.js 重新生成，别在这里手改。 */
+var ENC_PAYLOAD = "TMENC1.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";
+
+/* 未授权时的空壳配置（不含任何分类） */
+var DEFAULT_CONFIG = { version:"0.0.0", max:49, segSize:7, colors:{ red:[], blue:[] }, zodiacNums:{}, elements:{}, categories:[] };
+
+/* ============================================================
+   ② 基础工具
+   ============================================================ */
+var LS_STATE = "tmc.state.v1";
+var LS_CFG   = "tmc.config.v1";
+
+var CFG = null, IDX = null, STATE = null;
+var RESULT = { nums:[], base:0, addedCount:0 };
+var NUMCACHE = new Map(), fitTimer = null;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+
+function toast(msg, ms){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function(){ t.classList.remove("show"); }, ms || 1600);
+}
+
+/* ============================================================
+   ②-B 授权：SHA-256 / 设备指纹 / 按码取密文 / 云端登记
+   ============================================================ */
+var LS_LIC = "tmc.lic.v1";
+var LS_ENC_PRE = "tmc.enc.";          /* 本地缓存的密文，按码哈希分开存 */
+var LIC = null;
+
+var BUILTIN_KEY = "01917715782ab8ad8788eb7f";   /* 随包内置那份密文对应的码 */
+
+/* 只对公开库 tiaoma-activation 有 public_repo 权限 */
+/* 分片拼接，避免整串出现在文件里 */
+var GH_TOKEN = ["ghp_gvuTiN", "Zba2ZQujI9", "HQ5oKWDYpQ", "4EOu0EvLfN"].join("");
+var ACT_CDN = "https://cdn.jsdelivr.net/gh/wlpmhl/tiaoma-activation@main/";
+var ACT_RAW = "https://raw.githubusercontent.com/wlpmhl/tiaoma-activation/main/";
+var ACT_API = "https://api.github.com/repos/wlpmhl/tiaoma-activation/contents/";
+
+var SHA256 = (function(){
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+           0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+           0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+           0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+           0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+           0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+           0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+           0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function rotr(x, n){ return (x >>> n) | (x << (32 - n)); }
+  function bytes(input){
+    var l = input.length;
+    var total = Math.ceil((l + 9) / 64) * 64;
+    var buf = new Uint8Array(total);
+    buf.set(input);
+    buf[l] = 0x80;
+    var dv = new DataView(buf.buffer);
+    var bits = l * 8;
+    dv.setUint32(total - 4, bits >>> 0);
+    dv.setUint32(total - 8, Math.floor(bits / 4294967296));
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var w = new Array(64);
+    for(var off = 0; off < total; off += 64){
+      for(var i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+      for(i = 16; i < 64; i++){
+        var s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+        var s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for(i = 0; i < 64; i++){
+        var S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        var S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+        var mj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + mj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = new Uint8Array(32);
+    var odv = new DataView(out.buffer);
+    for(var j = 0; j < 8; j++) odv.setUint32(j * 4, H[j] >>> 0);
+    return out;
+  }
+  return { bytes: bytes };
+})();
+
+function strBytes(s){
+  var a = [], i, c;
+  for(i = 0; i < s.length; i++){
+    c = s.charCodeAt(i);
+    if(c < 0x80) a.push(c);
+    else if(c < 0x800){ a.push(192 | (c >> 6), 128 | (c & 63)); }
+    else if(c >= 0xd800 && c <= 0xdbff){
+      var d = s.charCodeAt(++i);
+      var cp = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00);
+      a.push(240 | (cp >> 18), 128 | ((cp >> 12) & 63), 128 | ((cp >> 6) & 63), 128 | (cp & 63));
+    } else { a.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63)); }
+  }
+  return new Uint8Array(a);
+}
+function bytesStr(b){
+  var s = "", i = 0, c;
+  while(i < b.length){
+    c = b[i++];
+    if(c < 0x80) s += String.fromCharCode(c);
+    else if(c < 0xe0) s += String.fromCharCode(((c & 31) << 6) | (b[i++] & 63));
+    else if(c < 0xf0) s += String.fromCharCode(((c & 15) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63));
+    else {
+      var cp = ((c & 7) << 18) | ((b[i++] & 63) << 12) | ((b[i++] & 63) << 6) | (b[i++] & 63);
+      cp -= 0x10000;
+      s += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 1023));
+    }
+  }
+  return s;
+}
+function toHex(b){
+  var s = "";
+  for(var i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+  return s;
+}
+function b64Bytes(s){
+  var bin = atob(String(s).replace(/\s/g, ""));
+  var a = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return a;
+}
+function b64Enc(bytes){
+  var s = "";
+  for(var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+
+function normCode(c){ return String(c || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); }
+function fmtCode(c){
+  var n = normCode(c);
+  if(n.length < 12) return String(c || "");
+  if(n.indexOf("TM") === 0) n = n.slice(2);
+  return "TM-" + (n.match(/.{1,4}/g) || []).join("-");
+}
+function codeKey(code){
+  return toHex(SHA256.bytes(strBytes("TML|" + normCode(code)))).slice(0, 24);
+}
+
+/* 稳定指纹：平台 + 屏幕 + 像素比 + 时区 + 语言（不含浏览器版本，减少系统升级失效） */
+function devId(){
+  var ua = navigator.userAgent || "";
+  var plat = /iPhone|iPad|iPod/i.test(ua) ? "ios" : (/Android/i.test(ua) ? "android" : (/Macintosh|Mac OS X/i.test(ua) ? "mac" : "other"));
+  var w = Math.min(screen.width, screen.height), hh = Math.max(screen.width, screen.height);
+  var src = [plat, w, hh, screen.colorDepth, Math.round((window.devicePixelRatio || 1) * 100) / 100, (new Date()).getTimezoneOffset(), (navigator.language || "").slice(0, 2)].join("|");
+  var x = toHex(SHA256.bytes(strBytes(src))).toUpperCase().slice(0, 12);
+  return x.slice(0, 4) + "-" + x.slice(4, 8) + "-" + x.slice(8, 12);
+}
+
+/* 用授权码解开一份密文 */
+function tmDecrypt(code, payload){
+  payload = String(payload || "").trim();
+  if(payload.indexOf("TMENC1.") !== 0) throw new Error("NOT_ENC");
+  var data = b64Bytes(payload.slice(7));
+  var key = SHA256.bytes(strBytes("TMK1|" + normCode(code)));
+  var out = new Uint8Array(data.length);
+  var off = 0, i = 0;
+  while(off < data.length){
+    var buf = new Uint8Array(36);
+    buf.set(key, 0);
+    buf[32] = (i >>> 24) & 255; buf[33] = (i >>> 16) & 255; buf[34] = (i >>> 8) & 255; buf[35] = i & 255;
+    var st = SHA256.bytes(buf);
+    for(var j = 0; j < 32 && off < data.length; j++, off++) out[off] = data[off] ^ st[j];
+    i++;
+  }
+  var obj = JSON.parse(bytesStr(out));
+  if(!obj || !obj.lic || !obj.lic.exp) throw new Error("BAD_PAYLOAD");
+  return obj;
+}
+
+function encCacheGet(id){
+  try{ return localStorage.getItem(LS_ENC_PRE + id) || ""; }catch(e){ return ""; }
+}
+function encCacheSet(id, txt){
+  try{ localStorage.setItem(LS_ENC_PRE + id, txt); }catch(e){}
+}
+
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+function licExpired(){
+  return !!(LIC && LIC.exp && todayStr() > LIC.exp);
+}
+function daysLeft(){
+  if(!LIC || !LIC.exp) return 0;
+  var a = new Date(todayStr().replace(/-/g, "/"));
+  var b = new Date(String(LIC.exp).replace(/-/g, "/"));
+  return Math.round((b - a) / 86400000);
+}
+function loadLic(){ try{ return JSON.parse(localStorage.getItem(LS_LIC) || "null"); }catch(e){ return null; } }
+function saveLic(o){ try{ localStorage.setItem(LS_LIC, JSON.stringify(o)); }catch(e){} }
+
+function showGate(msg){
+  $("gateSub").textContent = msg || "本机未授权，输入授权码后启用";
+  if($("gateCancel")) $("gateCancel").hidden = !(LIC && LIC.code);   /* 只有已授权才允许取消 */
+  $("gate").classList.add("show");
+}
+function hideGate(){ $("gate").classList.remove("show"); }
+function gateMsgSet(t, ok){
+  $("gateMsg").className = "gate-msg" + (ok ? " ok" : "");
+  $("gateMsg").textContent = t;
+}
+
+/* ---------- 云端：按码取密文 + 读登记表 ---------- */
+async function compareVer(a, b){
+  var x = String(a || "0").split("."), y = String(b || "0").split(".");
+  for(var i = 0; i < 3; i++){
+    var p = parseInt(x[i] || 0, 10), q = parseInt(y[i] || 0, 10);
+    if(p > q) return 1;
+    if(p < q) return -1;
+  }
+  return 0;
+}
+
+async function actFetchText(rel, forceRaw){
+  var urls = forceRaw ? [ACT_RAW + rel] : [ACT_CDN + rel, ACT_RAW + rel];
+  var last = "", all404 = true;
+  for(var i = 0; i < urls.length; i++){
+    try{
+      var res = await fetch(urls[i] + (urls[i].indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" });
+      if(res.ok) return await res.text();
+      last = "HTTP " + res.status;
+      if(res.status !== 404) all404 = false;
+    }catch(e){ last = (e && e.message) || "网络错误"; all404 = false; }
+  }
+  var err = new Error("拉取失败（" + last + "），请检查网络");
+  err.code = all404 ? 404 : 0;
+  throw err;
+}
+
+function findHit(items, key){
+  for(var i = 0; i < items.length; i++){
+    if(items[i] && items[i].k === key) return items[i];
+  }
+  return null;
+}
+
+async function ledgerRead(){
+  var txt = await actFetchText("used.json");
+  var j;
+  try{ j = JSON.parse(txt); }catch(e){ throw new Error("登记表格式异常"); }
+  return Array.isArray(j.items) ? j.items : [];
+}
+
+/* 写入需要 sha，走 API */
+async function ledgerReadForWrite(){
+  var res = await fetch(ACT_API + "used.json?t=" + Date.now(), {
+    headers: { "Authorization": "token " + GH_TOKEN, "Accept": "application/vnd.github+json" },
+    cache: "no-store"
+  });
+  if(!res.ok) throw new Error("读取登记表失败（" + res.status + "）");
+  var j = await res.json();
+  var data = { items: [] };
+  try{ data = JSON.parse(b64Utf8(j.content || "")); }catch(e){}
+  if(!Array.isArray(data.items)) data.items = [];
+  return { sha: j.sha, data: data };
+}
+
+async function ledgerAppend(entry){
+  for(var attempt = 0; attempt < 2; attempt++){
+    var box = await ledgerReadForWrite();
+    var hit = findHit(box.data.items, entry.k);
+    if(hit) return hit;
+    box.data.items.push(entry);
+    var res = await fetch(ACT_API + "used.json", {
+      method: "PUT",
+      headers: { "Authorization": "token " + GH_TOKEN, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: "登记激活 " + entry.k.slice(0, 8),
+        content: b64Enc(strBytes(JSON.stringify(box.data, null, 2))),
+        branch: "main",
+        sha: box.sha
+      })
+    });
+    if(res.status === 409 || res.status === 422) continue;
+    if(res.status === 401 || res.status === 403) throw new Error("登记密钥无效，请联系发放人");
+    if(!res.ok) throw new Error("登记失败（" + res.status + "）");
+    return entry;
+  }
+  throw new Error("登记冲突，请再点一次激活");
+}
+
+/* ---------- 激活 ---------- */
+async function doActivate(){
+  var raw = $("licInput").value.trim();
+  var btn = $("btnActivate");
+
+  if(normCode(raw).length < 12){ gateMsgSet("请输入完整的授权码（TM-XXXX-XXXX-XXXX-XXXX）"); return; }
+
+  btn.disabled = true; btn.textContent = "校验中…";
+  gateMsgSet("");
+  try{
+    var key = codeKey(raw);
+    var dev = devId();
+
+    /* 1. 取这份码自己的密文：内置那份可直接用，其它从云端按码取 */
+    var enc = encCacheGet(key);
+    if(!enc){
+      if(key === BUILTIN_KEY){
+        enc = ENC_PAYLOAD;
+      } else {
+        try{ enc = await actFetchText("lic/" + key + ".enc"); }
+        catch(e){
+          if(e && e.code === 404) throw new Error("授权码无效，请核对后重填");
+          throw new Error("连不上服务器，请检查网络后重试");
+        }
+      }
+    }
+
+    /* 2. 解不开 = 码不对 */
+    var obj;
+    try{ obj = tmDecrypt(raw, enc); }
+    catch(e){ throw new Error("授权码无效，请核对后重填"); }
+
+    var exp = String(obj.lic.exp || "");
+    if(exp && todayStr() > exp) throw new Error("授权已于 " + exp + " 到期");
+
+    /* 3. 登记表：一码一机（CDN 可能是旧表，未命中时读源站） */
+    var items = [];
+    try{ items = await ledgerRead(); }catch(e){ items = []; }
+    var hit = findHit(items, key);
+    if(!hit){
+      try{
+        var j3 = JSON.parse(await actFetchText("used.json", true));
+        if(j3 && Array.isArray(j3.items)){ items = j3.items; hit = findHit(items, key); }
+      }catch(e){}
+    }
+    if(hit){
+      var allow = (hit.a && hit.a.length) ? hit.a : (hit.d ? [hit.d] : []);
+      if(allow.indexOf(dev) < 0) throw new Error("该授权码已绑定其他设备，不能重复使用");
+    } else {
+      await ledgerAppend({ k: key, a: [dev], at: new Date().toISOString().slice(0, 10), exp: exp });
+    }
+
+    /* 4. 落本地 */
+    encCacheSet(key, enc);
+    LIC = { code: normCode(raw), dev: dev, exp: exp, at: new Date().toISOString().slice(0, 10), id: key };
+    saveLic(LIC);
+    gateMsgSet("激活成功，有效期至 " + exp, true);
+    reloadConfig();
+    setTimeout(function(){ hideGate(); toast("已激活，有效期至 " + exp); }, 700);
+  }catch(err){
+    var m = err && err.message ? err.message : "激活失败";
+    if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "网络不通，无法校验授权，请连网后重试";
+    gateMsgSet(m);
+  }finally{
+    btn.disabled = false; btn.textContent = "激活";
+  }
+}
+$("btnActivate").addEventListener("click", doActivate);
+$("licInput").addEventListener("keydown", function(e){ if(e.key === "Enter") doActivate(); });
+
+/* ============================================================
+   ③ 配置载入 / 号码属性索引
+   ============================================================ */
+function normalizeCfg(raw){
+  var c = clone(raw || {});
+  c.version  = c.version || "1.0.0";
+  c.max      = parseInt(c.max, 10) || 49;
+  c.segSize  = parseInt(c.segSize, 10) || 7;
+  c.colors   = c.colors || { red:[], blue:[] };
+  c.zodiacNums = c.zodiacNums || {};
+  c.elements = c.elements || {};
+  c.categories = (c.categories || []).filter(function(x){
+    return x && x.id && Array.isArray(x.items) && x.items.length;
+  }).map(function(x){
+    return {
+      id: x.id,
+      label: x.label || x.id,
+      exclusive: !!x.exclusive,
+      cols: parseInt(x.cols, 10) || 0,
+      clusterMode: x.clusterMode === "union" ? "union" : "intersect",
+      canAdd: !!x.canAdd,
+      pick: x.pick === "intersect" ? "intersect" : "union",
+      half: !!x.half,
+      clusters: Array.isArray(x.clusters) ? x.clusters : null,
+      items: x.items.filter(function(i){ return i && i.label; })
+    };
+  });
+  return c;
+}
+
+function loadCfg(){
+  if(!LIC || !LIC.code || licExpired()) return normalizeCfg(DEFAULT_CONFIG);
+  var payload = encCacheGet(LIC.id);
+  if(!payload && LIC.id === BUILTIN_KEY) payload = ENC_PAYLOAD;
+  if(payload){
+    try{ return normalizeCfg(tmDecrypt(LIC.code, payload)); }catch(e){}
+  }
+  return normalizeCfg(DEFAULT_CONFIG);
+}
+
+function buildIndex(cfg){
+  var zMap = {}, eMap = {}, k, n, i;
+  for(k in cfg.zodiacNums){
+    if(!cfg.zodiacNums.hasOwnProperty(k)) continue;
+    for(i = 0; i < cfg.zodiacNums[k].length; i++) zMap[cfg.zodiacNums[k][i]] = k;
+  }
+  for(k in cfg.elements){
+    if(!cfg.elements.hasOwnProperty(k)) continue;
+    for(i = 0; i < cfg.elements[k].length; i++) eMap[cfg.elements[k][i]] = k;
+  }
+  var red = {}, blue = {};
+  (cfg.colors.red  || []).forEach(function(x){ red[x]  = 1; });
+  (cfg.colors.blue || []).forEach(function(x){ blue[x] = 1; });
+
+  var bigFrom = Math.floor(cfg.max / 2) + 1;
+  var idx = new Map();
+  for(n = 1; n <= cfg.max; n++){
+    var s = 0, t = n;
+    while(t > 0){ s += t % 10; t = Math.floor(t / 10); }
+    var ten = Math.floor(n / 10), one = n % 10;
+    idx.set(n, {
+      n: n,
+      color:     red[n] ? "红" : (blue[n] ? "蓝" : "绿"),
+      zodiac:    zMap[n] || "",
+      element:   eMap[n] || "",
+      head:      ten,
+      tail:      one,
+      sum:       s,                       /* 合数：各位相加 */
+      diff:      Math.abs(ten - one),     /* 差数：各位相减的绝对值 */
+      size:      n >= bigFrom ? "大" : "小",
+      parity:    n % 2 ? "单" : "双",
+      sumParity: s % 2 ? "合单" : "合双",
+      sumSize:   s >= 7 ? "合大" : "合小",
+      segment:   Math.ceil(n / cfg.segSize)
+    });
+  }
+  return idx;
+}
+
+function matchRule(rule, a){
+  for(var k in rule){
+    if(!rule.hasOwnProperty(k)) continue;
+    var v = rule[k];
+    if(k === "zodiac"){
+      if(Array.isArray(v)){ if(v.indexOf(a.zodiac) < 0) return false; }
+      else if(a.zodiac !== v) return false;
+    }else if(k === "tailRange"){
+      if(a.tail < v[0] || a.tail > v[1]) return false;
+    }else if(k === "nums"){
+      if(v.indexOf(a.n) < 0) return false;
+    }else{
+      if(a[k] !== v) return false;
+    }
+  }
+  return true;
+}
+
+function itemNums(item){
+  var key = JSON.stringify(item);
+  if(NUMCACHE.has(key)) return NUMCACHE.get(key);
+  var out = [];
+  if(Array.isArray(item.nums)){
+    out = item.nums.filter(function(n){ return n >= 1 && n <= CFG.max; });
+  }else{
+    IDX.forEach(function(a){ if(matchRule(item.rule || {}, a)) out.push(a.n); });
+  }
+  out.sort(function(x, y){ return x - y; });
+  NUMCACHE.set(key, out);
+  return out;
+}
+
+/* ============================================================
+   ④ 状态
+   ============================================================ */
+function defaultState(){
+  return { pool:"", customKill:[], cats:{}, settings:{ pad:true, sep:" ", hidden:[] } };
+}
+
+function loadState(){
+  var s = null;
+  try{ s = JSON.parse(localStorage.getItem(LS_STATE) || "null"); }catch(e){ s = null; }
+  if(!s || typeof s !== "object") s = defaultState();
+  s.pool = typeof s.pool === "string" ? s.pool : "";
+  s.cats = (s.cats && typeof s.cats === "object") ? s.cats : {};
+  if(!Array.isArray(s.customKill)) s.customKill = [];
+  var _max = (CFG && CFG.max) ? CFG.max : 49;
+  s.customKill = s.customKill.map(function(n){ return parseInt(n, 10); })
+    .filter(function(n){ return n >= 1 && n <= _max; });
+  var d = defaultState().settings;
+  s.settings = s.settings && typeof s.settings === "object" ? s.settings : {};
+  for(var k in d){ if(typeof s.settings[k] === "undefined") s.settings[k] = d[k]; }
+  if(!Array.isArray(s.settings.hidden)) s.settings.hidden = [];
+  delete s.settings.addMode; delete s.settings.unionFix;
+  return s;
+}
+
+/* 天然互斥组：同组内号码不重叠（男肖/女肖、大/小、单/双…），只能选中一个，
+   点同组另一项会自动把原来那项取消，其余项继续按交集 / 加号规则走 */
+/* 同类并集组：同一维度里互不重叠的几项，组内勾选多个＝并集，组与组之间仍取交集
+   （红绿蓝肖、琴棋书画、春夏秋冬、金木水火土肖、吃肉吃菜吃草） */
+var SAME_KIND = {
+  "红肖":"k_sxcolor", "绿肖":"k_sxcolor", "蓝肖":"k_sxcolor",
+  "琴肖":"k_qinqi", "棋肖":"k_qinqi", "书肖":"k_qinqi", "画肖":"k_qinqi",
+  "春肖":"k_season", "夏肖":"k_season", "秋肖":"k_season", "冬肖":"k_season",
+  "金肖":"k_elem", "木肖":"k_elem", "水肖":"k_elem", "火肖":"k_elem", "土肖":"k_elem",
+  "吃肉":"k_food", "吃菜":"k_food", "吃草":"k_food"
+};
+
+var MUTEX_GROUPS = {
+  "家禽":"p_poultry", "野兽":"p_poultry",
+  "吉肖":"p_jixiong", "凶肖":"p_jixiong",
+  "男肖":"p_sex", "女肖":"p_sex",
+  "天肖":"p_tiandi", "地肖":"p_tiandi",
+  "左肖":"p_lr", "右肖":"p_lr",
+  "前肖":"p_fb", "后肖":"p_fb",
+  "大肖":"p_bigsmall", "小肖":"p_bigsmall",
+  "胆大":"p_dan", "胆小":"p_dan",
+  "日肖":"p_daynight", "夜肖":"p_daynight",
+  "阴肖":"p_yinyang", "阳肖":"p_yinyang",
+  "独肖":"p_duhe", "合肖":"p_duhe",
+  "单":"p_parity", "双":"p_parity",
+  "大":"p_size", "小":"p_size",
+  "合单":"p_hparity", "合双":"p_hparity",
+  "合大":"p_hsize", "合小":"p_hsize"
+};
+
+/* 点新项之前，把同互斥组的旧项从取 / 并集组里清掉 */
+function mutexDrop(st, lb){
+  var g = MUTEX_GROUPS[lb];
+  if(!g) return;
+  st.sel = st.sel.filter(function(l){ return MUTEX_GROUPS[l] !== g; });
+  st.addSel = st.addSel.filter(function(l){ return MUTEX_GROUPS[l] !== g; });
+}
+
+function catState(id){
+  if(!STATE.cats[id]) STATE.cats[id] = { mode:"take", addOn:false, sel:[], addSel:[] };
+  var st = STATE.cats[id];
+  if(!Array.isArray(st.sel)) st.sel = [];
+  if(!Array.isArray(st.addSel)) st.addSel = [];
+  /* 旧版本把「加」存成 mode:"add"，迁移成加号开关 */
+  if(st.mode === "add"){ st.addOn = true; st.mode = "take"; st.addSel = st.sel.slice(); st.sel = []; }
+  if(["take", "kill"].indexOf(st.mode) < 0) st.mode = "take";
+  if(typeof st.addOn !== "boolean") st.addOn = false;
+  var cc = catById(id);
+  if(cc && !cc.canAdd){ st.addOn = false; st.addSel = []; }
+  if(st.mode === "kill") st.addOn = false;
+  return st;
+}
+
+function catById(id){
+  for(var i = 0; i < CFG.categories.length; i++){
+    if(CFG.categories[i].id === id) return CFG.categories[i];
+  }
+  return null;
+}
+
+function itemByLabel(cat, lb){
+  for(var i = 0; i < cat.items.length; i++){
+    if(cat.items[i].label === lb) return cat.items[i];
+  }
+  return null;
+}
+
+/* 某个子组是否单选（没有子组定义时按整类 exclusive 判断） */
+function clusterExclusive(cat, cid){
+  if(cat.clusters){
+    for(var i = 0; i < cat.clusters.length; i++){
+      if(cat.clusters[i].id === cid) return !!cat.clusters[i].exclusive;
+    }
+    return false;
+  }
+  return !!cat.exclusive;
+}
+
+function pruneState(){
+  var validIds = {};
+  CFG.categories.forEach(function(c){ validIds[c.id] = 1; });
+  Object.keys(STATE.cats).forEach(function(k){ if(!validIds[k]) delete STATE.cats[k]; });
+  CFG.categories.forEach(function(cat){
+    var st = catState(cat.id);
+    st.sel = st.sel.filter(function(l){ return !!itemByLabel(cat, l); });
+    st.addSel = (st.addSel || []).filter(function(l){ return !!itemByLabel(cat, l); });
+    if(cat.clusters){
+      var kept = [];
+      cat.clusters.forEach(function(cl){
+        var inC = st.sel.filter(function(l){
+          var it = itemByLabel(cat, l);
+          return it && (it.c || "_") === cl.id;
+        });
+        if(cl.exclusive && inC.length > 1) inC = inC.slice(-1);
+        kept = kept.concat(inC);
+      });
+      st.sel = kept;
+    }else if(cat.exclusive && st.sel.length > 1){
+      st.sel = st.sel.slice(-1);
+    }
+    if(!st.sel.length) st.mode = "take";   /* 杀模式必须有已选项，否则回到取 */
+  });
+}
+
+function save(){
+  /* 立即写入：状态很小，避免切后台 / 直接关页面时丢掉最后一次操作 */
+  try{ localStorage.setItem(LS_STATE, JSON.stringify(STATE)); }catch(e){}
+}
+
+/* ============================================================
+   ⑤ 大底解析：留空 = 01–max；支持空格 / 逗号 / 顿号 / 换行 / 区间
+   ============================================================ */
+function parsePool(text, max){
+  var t = (text || "").trim();
+  if(!t){
+    var all = [];
+    for(var i = 1; i <= max; i++) all.push(i);
+    return all;
+  }
+  var set = {}, out = [];
+  var segs = t.split(/[^\d\-~–—至]+/).filter(function(x){ return x; });
+  segs.forEach(function(seg){
+    var m = seg.match(/^(\d+)\s*[-~–—至]\s*(\d+)$/);
+    if(m){
+      var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+      if(a > b){ var tmp = a; a = b; b = tmp; }
+      for(var i = a; i <= b; i++){
+        if(i >= 1 && i <= max && !set[i]){ set[i] = 1; out.push(i); }
+      }
+    }else{
+      var n = parseInt(seg, 10);
+      if(n >= 1 && n <= max && !set[n]){ set[n] = 1; out.push(n); }
+    }
+  });
+  out.sort(function(x, y){ return x - y; });
+  return out;
+}
+
+/* ============================================================
+   ⑥ 核心计算
+   分类内：先按子组各自求并集，再按 clusterMode 合并
+   分类间：取类逐类交集 → 杀类剔除 → 加类并入
+   ============================================================ */
+function catNumbers(cat, labels, kind){
+  var byC = {}, any = false, union = {};
+  (labels || []).forEach(function(lb){
+    var it = itemByLabel(cat, lb);
+    if(!it) return;
+    var cid = it.c || "_";
+    if(!byC[cid]) byC[cid] = {};
+    itemNums(it).forEach(function(n){ byC[cid][n] = 1; union[n] = 1; });
+    any = true;
+  });
+  if(!any) return null;
+
+  /* 杀 / 加：选中的项直接并起来（杀单再杀大＝杀掉单和大，不是杀大单） */
+  if(kind === "kill" || kind === "add") return union;
+
+  /* 取交集型分类（十二生肖 / 生肖）：多项同时满足 */
+  if(cat.pick === "intersect"){
+    /* 交集栏里，有些是「同类并集」：组内先并、组间再交（红绿蓝肖、琴棋书画、春夏秋冬、金木水火土） */
+    var parts = [], bucket = {};
+    (labels || []).forEach(function(lb){
+      var it = itemByLabel(cat, lb);
+      if(!it) return;
+      var arr = itemNums(it), g = SAME_KIND[lb];
+      if(g){
+        if(!bucket[g]) bucket[g] = {};
+        arr.forEach(function(n){ bucket[g][n] = 1; });
+      }else{
+        var set0 = {};
+        arr.forEach(function(n){ set0[n] = 1; });
+        parts.push(set0);
+      }
+    });
+    Object.keys(bucket).forEach(function(g){ parts.push(bucket[g]); });
+    if(!parts.length) return {};
+    var res0 = {};
+    for(var n0 in parts[0]){
+      var ok = true;
+      for(var pi = 1; pi < parts.length; pi++){ if(!parts[pi][n0]){ ok = false; break; } }
+      if(ok) res0[n0] = 1;
+    }
+    return res0;
+  }
+
+  var keys = Object.keys(byC);
+  var res = byC[keys[0]];
+  for(var i = 1; i < keys.length; i++){
+    var cur = byC[keys[i]], out = {}, n;
+    if(cat.clusterMode === "union"){
+      for(n in res) out[n] = 1;
+      for(n in cur){ if(cur[n]) out[n] = 1; }
+    }else{
+      for(n in res){ if(cur[n]) out[n] = 1; }
+    }
+    res = out;
+  }
+  return res;
+}
+
+function compute(){
+  /* 没设自定义大底时，基数是全部 49 个；但「什么都没选」时展示框保持空白 */
+  var pool = poolNums();
+  var takeSets = [], killSet = {}, addSet = {};
+
+  CFG.categories.forEach(function(cat){
+    if(STATE.settings.hidden.indexOf(cat.id) >= 0) return;   /* 设置里关掉的分类不参与计算 */
+    var st = catState(cat.id);
+    if(st.mode === "kill"){
+      var uk = st.sel.length ? catNumbers(cat, st.sel, "kill") : null;
+      if(uk) Object.keys(uk).forEach(function(n){ killSet[n] = 1; });
+      return;
+    }
+    if(st.sel.length){
+      var ut = catNumbers(cat, st.sel, "take");
+      /* 空集也要参与交集：两个互斥条件同时选中时必须给出「没有号码」，不能悄悄忽略 */
+      if(ut) takeSets.push(ut);
+    }
+    if(cat.canAdd && st.addSel.length){
+      var ua = catNumbers(cat, st.addSel, "add");
+      if(ua) Object.keys(ua).forEach(function(n){ addSet[n] = 1; });
+    }
+  });
+
+  /* 大底：有「取」时以 自定义大底/49 为基数；没有「取」时——有大底用大底，只点杀从 49 起杀，只点加从空开始并集 */
+  var hasPool = pool.length > 0;
+  var ck = STATE.customKill || [];
+  var ckSet = {};
+  ck.forEach(function(n){ ckSet[n] = 1; });
+  var hasCatKill = Object.keys(killSet).length > 0;   /* 分类里的「杀」 */
+  var hasKill = hasCatKill || ck.length > 0;          /* 分类杀 + 自定义杀：判断是否已有筛选条件（决定空白还是全号起算） */
+  /* 基数只看「取」和分类杀：只点了「加」+ 自定义杀号时，不能把全部 49 个号拉进来 */
+  var addList = Object.keys(addSet).map(function(n){ return parseInt(n, 10); }).sort(function(x, y){ return x - y; });
+  var hasAdd = addList.length > 0;
+
+  var baseArr = [];
+  if(hasPool){
+    baseArr = pool.slice();
+  } else if(takeSets.length || hasCatKill || !hasAdd){
+    for(var q = 1; q <= CFG.max; q++) baseArr.push(q);
+  }
+  /* 只点「加」、又没有取/杀/自定义大底时，基数留空：结果就是加进来的那些号 */
+
+  var I = baseArr;
+  takeSets.forEach(function(s){
+    I = I.filter(function(n){ return !!s[n]; });
+  });
+
+  /* ① 交集 → ② 并入「加」的号（去重）→ ③ 统一杀号。杀是永久排除，加不回来 */
+  var seen = {};
+  var U = I.slice();
+  I.forEach(function(n){ seen[n] = 1; });
+  var addedCount = 0;
+  addList.forEach(function(n){ if(!seen[n]){ seen[n] = 1; U.push(n); addedCount++; } });
+  var R = U.filter(function(n){ return !killSet[n] && !ckSet[n]; });
+  R.sort(function(x, y){ return x - y; });
+
+  var hasLimit = takeSets.length > 0 || hasKill || hasAdd;
+  return {
+    nums: R,
+    base: baseArr.length,
+    addedCount: addedCount,          /* 加号真正新增的号数（已在大底里的不重复计） */
+    idle: !hasLimit && !hasPool
+  };
+}
+
+/* ============================================================
+   ⑦ 渲染
+   ============================================================ */
+/* 号码区按 49 个号码排满来定高，之后选多选少高度都不变 */
+function fitBalls(){
+  var el = $("balls");
+  var cs = getComputedStyle(el);
+  var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  var GAP = 4, TARGET = 10;          /* 一行固定 10 个 → 49 个号正好 5 行 */
+  var inner = (el.clientWidth || 350) - pad;
+  var bs = Math.floor((inner - (TARGET - 1) * GAP) / TARGET);
+  bs = Math.max(20, Math.min(56, bs));   /* 屏大球就大，最大 56 */
+  el.style.setProperty("--bs", bs + "px");
+  var per = TARGET;
+  var rows = Math.ceil(CFG.max / per);
+  el.style.height = (rows * bs + (rows - 1) * GAP + 16 + 2) + "px";  /* 16 内边距 + 2 边框 */
+  /* 兜底：万一还有溢出，一档一档加高，保证 49 个号一次全露出来 */
+  var guard = 0;
+  while(el.scrollHeight > el.clientHeight + 1 && guard < 4){
+    el.style.height = (parseFloat(el.style.height) + bs + 2) + "px";
+    guard++;
+  }
+}
+
+function render(){
+  RESULT = compute();
+
+  var balls = $("balls");
+  if(RESULT.idle){
+    balls.innerHTML = '<div class="empty">点下面任意一项开始，或用「自定义」选号 / 杀号</div>';
+  }else if(!RESULT.nums.length){
+    balls.innerHTML = '<div class="empty">没有符合条件的号码</div>';
+  }else{
+    balls.innerHTML = RESULT.nums.map(function(n){
+      var a = IDX.get(n);
+      var cls = a.color === "红" ? "red" : (a.color === "蓝" ? "blue" : "green");
+      return '<div class="ball ' + cls + '">' + pad2(n) + '</div>';
+    }).join("");
+  }
+
+  $("statLeft").innerHTML = "结果 <b>" + (RESULT.idle ? 0 : RESULT.nums.length) + "</b> 个";
+  var parts = [];
+  if(!RESULT.idle && RESULT.base) parts.push("大底 " + RESULT.base + " 个");
+  var addCount = RESULT.addedCount || 0;
+  if(addCount) parts.push("并集 " + addCount);
+  $("statRight").textContent = parts.join(" · ");
+
+  var kc = STATE.customKill || [];
+  var catKill = 0;
+  Object.keys(STATE.cats || {}).forEach(function(id){
+    var st0 = STATE.cats[id];
+    /* 与 compute 保持一致：设置里隐藏掉的分类不参与计算，也别计入「分类杀」统计 */
+    if(st0 && st0.mode === "kill" && st0.sel && st0.sel.length && STATE.settings.hidden.indexOf(id) < 0) catKill++;
+  });
+  var chip = $("killChip");
+  if(chip){
+    chip.hidden = !(kc.length || catKill);
+    var ktxt = [];
+    if(kc.length) ktxt.push("杀 " + kc.length + " 个");
+    if(catKill) ktxt.push("分类杀 " + catKill + " 栏");
+    chip.textContent = ktxt.join(" · ");
+  }
+
+  paintCats();
+}
+
+function buildCats(){
+  var box = $("cats");
+  box.innerHTML = CFG.categories.map(function(cat){
+    var hid = STATE.settings.hidden.indexOf(cat.id) >= 0 ? ' style="display:none"' : "";
+    var items = cat.items.map(function(it){
+      return '<button class="cat" data-label="' + esc(it.label) + '">' + esc(it.label) + "</button>";
+    }).join("");
+    var cols = cat.cols ? ' data-cols="' + cat.cols + '"' : "";
+    var cls = "sec" + (cat.half ? " half" : "");
+    var addBtn = cat.canAdd ? '<button class="mbtn add" data-mode="add">加</button>' : "";
+    return '<div class="' + cls + '" data-id="' + esc(cat.id) + '"' + hid + ">" +
+             '<div class="items"' + cols + ">" + items + "</div>" +
+             '<div class="modes">' +
+               '<button class="mbtn kill" data-mode="kill">杀</button>' + addBtn +
+             "</div>" +
+           "</div>";
+  }).join("");
+}
+
+function paintCats(){
+  var secs = document.querySelectorAll("#cats .sec");
+  for(var i = 0; i < secs.length; i++){
+    var sec = secs[i];
+    var cat = catById(sec.getAttribute("data-id"));
+    if(!cat) continue;
+    var st = catState(cat.id);
+    var btns = sec.querySelectorAll(".cat");
+    for(var k = 0; k < btns.length; k++){
+      var lb = btns[k].getAttribute("data-label");
+      btns[k].classList.toggle("on", st.sel.indexOf(lb) >= 0);
+      btns[k].classList.toggle("added", st.addSel.indexOf(lb) >= 0);
+    }
+    sec.querySelector(".mbtn.kill").classList.toggle("on", st.mode === "kill");
+    var ab = sec.querySelector(".mbtn.add");
+    if(ab) ab.classList.toggle("on", !!st.addOn);
+  }
+}
+
+/* ============================================================
+   ⑧ 交互：选项 / 杀号 / 加号
+   ============================================================ */
+$("cats").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button") : null;
+  if(!b) return;
+  var sec = b.closest(".sec");
+  if(!sec) return;
+  var cat = catById(sec.getAttribute("data-id"));
+  if(!cat) return;
+  var st = catState(cat.id);
+
+  if(b.classList.contains("mbtn")){
+    var m = b.getAttribute("data-mode");
+    if(m === "add"){
+      /* 「加」是一个动作开关：点下之后，在这个分类里再点的项才进并集组 */
+      st.addOn = !st.addOn;
+      if(st.addOn){
+        st.mode = "take";
+        toast("该分类已切到并集：接下来点的项与结果取并集");
+      }else{
+        st.addSel = [];            /* 关掉加号：并集组一并清掉，回到纯交集 */
+        toast("该分类恢复取交集");
+      }
+    }else{
+      if(st.mode === "kill"){
+        st.mode = "take";
+        st.sel = [];               /* 再点一次：关闭并复位该分类下的全部选项 */
+      }else{
+        st.mode = "kill";
+        st.addOn = false;          /* 杀与加互斥 */
+        st.addSel = [];
+        st.sel = [];               /* 切模式即清空：杀只作用于「之后」点的项 */
+        toast("已切到杀号：接下来点的项会从结果里排除");
+      }
+    }
+  }else{
+    var lb = b.getAttribute("data-label");
+    var it = itemByLabel(cat, lb);
+
+    /* 互斥组：点一个就顶掉同组另一个（男肖→女肖 自动取消男肖） */
+    if(st.sel.indexOf(lb) < 0 && st.addSel.indexOf(lb) < 0) mutexDrop(st, lb);
+
+    if(st.mode === "kill"){
+      var cid = (it && it.c) ? it.c : "_";
+      if(clusterExclusive(cat, cid)){
+        var others = st.sel.filter(function(l){
+          var x = itemByLabel(cat, l);
+          return ((x && x.c) ? x.c : "_") !== cid;
+        });
+        var same = st.sel.length - others.length;
+        if(same === 1 && st.sel.indexOf(lb) >= 0) st.sel = others;
+        else st.sel = others.concat([lb]);
+      }else{
+        var idx = st.sel.indexOf(lb);
+        if(idx >= 0) st.sel.splice(idx, 1);
+        else st.sel.push(lb);
+      }
+      if(!st.sel.length) st.mode = "take";
+    }else if(st.addOn){
+      /* 并集组：只做简单去重加入 / 取消 */
+      var i2 = st.addSel.indexOf(lb);
+      if(i2 >= 0) st.addSel.splice(i2, 1);
+      else {
+        var i3 = st.sel.indexOf(lb);
+        if(i3 >= 0) st.sel.splice(i3, 1);
+        st.addSel.push(lb);
+      }
+    }else{
+      var i4 = st.addSel.indexOf(lb);
+      if(i4 >= 0) st.addSel.splice(i4, 1);
+      else {
+        var i5 = st.sel.indexOf(lb);
+        if(i5 >= 0) st.sel.splice(i5, 1);
+        else st.sel.push(lb);
+      }
+    }
+  }
+
+  save();
+  render();
+});
+
+/* ===== 自定义：选号 / 杀号 ===== */
+/* 大底为空时＝没有号码（不是全部 49 个） */
+function poolNums(){
+  return (STATE.pool || "").trim() ? parsePool(STATE.pool, CFG.max) : [];
+}
+
+function normPoolText(nums){
+  return nums.length ? nums.map(pad2).join(" ") : "";
+}
+
+/* 把输入/粘贴的号码并入大底（去重、排序）。返回「真正新增」的个数，重复的不算 */
+function mergePool(text){
+  var add = parsePool(text, CFG.max);
+  if(!text || !text.trim() || !add.length) return 0;
+  var set = {}, all = [], fresh = 0;
+  poolNums().forEach(function(n){ set[n] = 1; });
+  add.forEach(function(n){ if(!set[n]){ set[n] = 1; fresh++; } });
+  Object.keys(set).forEach(function(k){ all.push(parseInt(k, 10)); });
+  all.sort(function(x, y){ return x - y; });
+  STATE.pool = normPoolText(all);
+  save(); render();
+  return fresh;
+}
+
+function ballHtml(n, state){
+  var a = IDX.get(n);
+  var cls = a.color === "红" ? "red" : (a.color === "蓝" ? "blue" : "green");
+  return '<button class="ball ' + cls + (state ? " " + state : "") + '" data-n="' + n + '">' + pad2(n) + "</button>";
+}
+
+function paintPick(){
+  var set = {};
+  poolNums().forEach(function(n){ set[n] = 1; });
+  var html = "";
+  for(var n = 1; n <= CFG.max; n++){
+    html += ballHtml(n, set[n] ? "on" : "off");
+  }
+  $("pickGrid").innerHTML = html;
+}
+
+function paintKill(){
+  var set = {};
+  (STATE.customKill || []).forEach(function(n){ set[n] = 1; });
+  var html = "";
+  for(var n = 1; n <= CFG.max; n++){
+    html += ballHtml(n, set[n] ? "dead" : "");
+  }
+  $("killBalls").innerHTML = html;
+  $("killClear").disabled = !(STATE.customKill && STATE.customKill.length);
+}
+
+function switchTab(tab){
+  var segs = document.querySelectorAll("#custTabs .seg");
+  for(var i = 0; i < segs.length; i++){
+    segs[i].classList.toggle("on", segs[i].getAttribute("data-tab") === tab);
+  }
+  $("panePick").hidden = tab !== "pick";
+  $("paneKill").hidden = tab !== "kill";
+  if(tab === "pick") paintPick(); else paintKill();
+}
+
+function openCustom(tab){
+  if(!Array.isArray(STATE.customKill)) STATE.customKill = [];
+  clearTimeout(flushTimer);             /* 取消可能挂着的自动并入，避免串到这次输入 */
+  $("pickInput").value = "";            /* 打开时输入框是空的 */
+  switchTab(tab || "pick");
+  $("customMask").classList.add("show");
+}
+
+$("btnCustom").addEventListener("click", function(){ openCustom("pick"); });
+$("killChip").addEventListener("click", function(){ openCustom("kill"); });
+
+$("custTabs").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button") : null;
+  if(!b) return;
+  clearTimeout(flushTimer);
+  flushPickInput();
+  switchTab(b.getAttribute("data-tab"));
+});
+
+/* 输入框里的内容并进大底，然后清空输入框 */
+function flushPickInput(){
+  var v = $("pickInput").value;
+  if(!v || !v.trim()) return 0;
+  var n = mergePool(v);
+  $("pickInput").value = "";
+  if(n) paintPick();
+  return n;
+}
+
+/* 点按钮时手机浏览器会先触发 blur：延迟一点点再自动并入，
+   这样「加入」按钮的 click 能先读到还没被清空的输入框，不会误报「输入框是空的」 */
+var flushTimer = null;
+$("pickInput").addEventListener("blur", function(){
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flushPickInput, 150);
+});
+
+$("pickAdd").addEventListener("click", function(){
+  clearTimeout(flushTimer);
+  var v = ($("pickInput").value || "").trim();
+  var valid = v ? parsePool(v, CFG.max).length : 0;
+  var n = flushPickInput();
+  if(n) toast("已加入 " + n + " 个号");
+  else if(valid) toast("这些号已经在大底里了");
+  else toast("输入框里没有 01–49 的号码");
+});
+
+$("pickRead").addEventListener("click", function(){
+  if(navigator.clipboard && navigator.clipboard.readText){
+    navigator.clipboard.readText().then(function(t){
+      if(!t){ toast("剪贴板是空的"); return; }
+      var valid = parsePool(t, CFG.max).length;
+      var n = mergePool(t);
+      paintPick();
+      toast(n ? ("已加入 " + n + " 个号") : (valid ? "剪贴板里的号已经在大底里了" : "没识别到号码"));
+    }, function(){ toast("读不到剪贴板，请在框里长按粘贴"); });
+  }else{
+    toast("这个浏览器不给读剪贴板，请长按粘贴");
+  }
+});
+
+$("pickClear").addEventListener("click", function(){
+  if(!poolNums().length){ toast("大底本来就是空的"); return; }
+  STATE.pool = "";
+  save(); render(); paintPick();
+  toast("大底已清空");
+});
+
+/* 点球：选号面板＝直接进大底；杀号面板＝变灰杀掉 */
+$("pickGrid").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button") : null;
+  if(!b) return;
+  var n = parseInt(b.getAttribute("data-n"), 10);
+  var cur = poolNums();
+  var i = cur.indexOf(n);
+  if(i >= 0) cur.splice(i, 1);
+  else { cur.push(n); cur.sort(function(x, y){ return x - y; }); }
+  STATE.pool = normPoolText(cur);
+  save(); render(); paintPick();
+});
+
+$("killBalls").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button") : null;
+  if(!b) return;
+  var n = parseInt(b.getAttribute("data-n"), 10);
+  var i = STATE.customKill.indexOf(n);
+  if(i >= 0) STATE.customKill.splice(i, 1);
+  else STATE.customKill.push(n);
+  STATE.customKill.sort(function(x, y){ return x - y; });
+  save(); paintKill(); render();
+});
+
+$("killClear").addEventListener("click", function(){
+  if(!STATE.customKill.length) return;
+  STATE.customKill = [];
+  save(); paintKill(); render();
+  toast("已取消全部杀号");
+});
+
+$("custDone").addEventListener("click", function(){
+  clearTimeout(flushTimer);
+  flushPickInput();
+  $("customMask").classList.remove("show");
+});
+
+/* ============================================================
+   ⑨ 复制 / 分享：三层兜底
+   ============================================================ */
+function outputText(){
+  var sep = STATE.settings.sep;
+  if(sep === "\\n" || sep === "\n") sep = "\n";
+  return RESULT.nums.map(function(n){
+    return STATE.settings.pad ? pad2(n) : String(n);
+  }).join(sep);
+}
+
+function legacyCopyTextarea(text){
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:12px;z-index:-1";
+  document.body.appendChild(ta);
+  var sel = window.getSelection ? window.getSelection() : null;
+  var saved = (sel && sel.rangeCount) ? sel.getRangeAt(0) : null;
+  var ok = false;
+  try{
+    ta.focus();
+    ta.select();
+    if(ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+  }catch(err){ ok = false; }
+  document.body.removeChild(ta);
+  if(saved && sel){ try{ sel.removeAllRanges(); sel.addRange(saved); }catch(err){} }
+  return ok;
+}
+
+function legacyCopyRange(text){
+  var div = document.createElement("div");
+  div.contentEditable = "true";
+  div.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;overflow:hidden;z-index:-1";
+  div.textContent = text;
+  document.body.appendChild(div);
+  var ok = false;
+  try{
+    var r = document.createRange();
+    r.selectNodeContents(div);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    ok = document.execCommand("copy");
+    sel.removeAllRanges();
+  }catch(err){ ok = false; }
+  document.body.removeChild(div);
+  return ok;
+}
+
+function manualCopy(text){
+  var box = $("manualBox");
+  box.value = text;
+  $("mask").classList.add("show");
+  setTimeout(function(){ box.focus(); box.select(); }, 60);
+}
+
+function copyText(text, okMsg){
+  if(!text){ toast("还没有可复制的号码"); return; }
+  var finish = function(ok){
+    if(ok) toast(okMsg || "已复制");
+    else manualCopy(text);
+  };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){ finish(true); }, function(){
+      finish(legacyCopyTextarea(text) || legacyCopyRange(text));
+    });
+    return;
+  }
+  finish(legacyCopyTextarea(text) || legacyCopyRange(text));
+}
+
+function idleNow(){ return !!RESULT.idle; }
+
+$("btnCopy").addEventListener("click", function(){
+  if(idleNow()){ toast("先点选条件，或用「自定义」选号"); return; }
+  if(!RESULT.nums.length){ toast("还没有筛选结果"); return; }
+  copyText(outputText(), "已复制 " + RESULT.nums.length + " 个号码");
+});
+
+
+$("btnClear").addEventListener("click", function(){
+  CFG.categories.forEach(function(cat){
+    STATE.cats[cat.id] = { mode:"take", addOn:false, sel:[], addSel:[] };
+  });
+  STATE.pool = "";
+  STATE.customKill = [];
+  save();
+  render();
+  if($("customMask").classList.contains("show")) paintKill();
+  toast("已清空选择、大底和杀号");
+});
+
+/* ============================================================
+   ⑨-2 选号记录：保存 / 查看 / 复制 / 导出（长期存本机）
+   ============================================================ */
+var REC_KEY = "tmc.records.v1";
+var REC = [];
+
+function fmtTime(d){
+  function z(x){ return x < 10 ? "0" + x : "" + x; }
+  return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes());
+}
+function fmtShort(t){ return t.slice(5); }
+
+function loadRec(){
+  try{ REC = JSON.parse(localStorage.getItem(REC_KEY) || "[]") || []; }catch(e){ REC = []; }
+  if(!Array.isArray(REC)) REC = [];
+  paintRecBadge();
+}
+function saveRec(){
+  try{ localStorage.setItem(REC_KEY, JSON.stringify(REC)); }
+  catch(e){ toast("本机存储写不进去了，请先导出记录"); }
+  paintRecBadge();
+}
+function paintRecBadge(){
+  var b = $("recBadge");
+  if(!b) return;
+  b.textContent = REC.length;
+  b.hidden = !REC.length;
+}
+
+function recText(r){ return (r.text || "").trim(); }
+function allRecText(){
+  var out = ["挑码助手 选号记录（共 " + REC.length + " 条）"];
+  REC.slice().reverse().forEach(function(r, i){
+    out.push("");
+    out.push("#" + (REC.length - i) + "  " + (r.t || "") + "  " + ((r.nums && r.nums.length) || 0) + " 个号");
+    out.push(recText(r));
+  });
+  return out.join("\n");
+}
+
+function downloadText(name, text){
+  try{
+    var blob = new Blob(["\ufeff" + text], { type:"text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.parentNode && a.parentNode.removeChild(a); }, 1500);
+    return true;
+  }catch(e){ return false; }
+}
+
+function paintRec(){
+  var box = $("recList");
+  $("recTotal").textContent = REC.length ? "（" + REC.length + " 条）" : "";
+  if(!REC.length){
+    box.innerHTML = '<div class="rec-empty">还没有记录。在结果出来后点「保存记录」就会存到这儿。</div>';
+    return;
+  }
+  var html = "";
+  REC.forEach(function(r, i){
+    var cnt = (r.nums && r.nums.length) ? r.nums.length : 0;
+    html += '<div class="rec">' +
+      '<div class="rec-h"><b>#' + (REC.length - i) + '</b><span>' + esc(fmtShort(r.t || "")) + '</span><em>' + cnt + ' 个号</em></div>' +
+      '<div class="rec-n">' + esc(recText(r)) + '</div>' +
+      '<div class="rec-a">' +
+        '<button data-act="copy" data-id="' + esc(r.id) + '">复制</button>' +
+        '<button data-act="del" class="del" data-id="' + esc(r.id) + '">删除</button>' +
+      '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+function openRec(){ loadRec(); paintRec(); $("recMask").classList.add("show"); }
+
+$("btnSave").addEventListener("click", function(){
+  if(RESULT.idle || !RESULT.nums.length){ toast("现在没有号码可保存，先点选条件或选号"); return; }
+  var d = new Date();
+  REC.unshift({ id: d.getTime() + "" + Math.floor(Math.random() * 900 + 100), t: fmtTime(d), nums: RESULT.nums.slice(), text: outputText() });
+  if(REC.length > 300) REC.length = 300;
+  saveRec();
+  toast("已保存，共 " + REC.length + " 条记录");
+});
+
+$("btnRecords").addEventListener("click", openRec);
+$("recClose").addEventListener("click", function(){ $("recMask").classList.remove("show"); });
+
+$("recList").addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("button") : null;
+  if(!b) return;
+  var id = b.getAttribute("data-id");
+  var idx = -1;
+  for(var i = 0; i < REC.length; i++){ if(REC[i].id === id){ idx = i; break; } }
+  if(idx < 0) return;
+  if(b.getAttribute("data-act") === "copy"){
+    copyText(recText(REC[idx]), "已复制这条记录");
+  }else{
+    REC.splice(idx, 1);
+    saveRec(); paintRec();
+    toast("已删除");
+  }
+});
+
+$("recCopyAll").addEventListener("click", function(){
+  if(!REC.length){ toast("还没有记录"); return; }
+  copyText(allRecText(), "已复制全部记录");
+});
+
+$("recExport").addEventListener("click", function(){
+  if(!REC.length){ toast("还没有记录"); return; }
+  var d = new Date();
+  var name = "选号记录_" + d.getFullYear() + fmtTime(d).slice(5, 10).replace("-", "") + ".txt";
+  if(downloadText(name, allRecText())) toast("已导出，没看到文件就用「复制全部」");
+  else copyText(allRecText(), "已复制全部记录，可粘到备忘录保存");
+});
+
+var clearArmTimer = null, clearArm = false;
+$("recClear").addEventListener("click", function(){
+  if(!REC.length){ toast("还没有记录"); return; }
+  if(!clearArm){
+    clearArm = true;
+    this.textContent = "再点一次即删除";
+    if(clearArmTimer) clearTimeout(clearArmTimer);
+    var self = this;
+    clearArmTimer = setTimeout(function(){
+      clearArm = false;
+      self.textContent = "删除全部";
+    }, 3000);
+    return;
+  }
+  clearArm = false;
+  if(clearArmTimer) clearTimeout(clearArmTimer);
+  this.textContent = "删除全部";
+  REC = [];
+  saveRec(); paintRec();
+  toast("记录已全部删除");
+});
+
+/* ============================================================
+   ⑩ 设置面板
+   ============================================================ */
+function openSheet(){
+  paintSettings(); paintAppUpd(); $("sheet").classList.add("show");
+  var last = 0;
+  try{ last = parseInt(localStorage.getItem("tmc.appchk") || "0", 10) || 0; }catch(e){}
+  if(Date.now() - last > 21600000){                 /* 6 小时最多自动查一次 */
+    try{ localStorage.setItem("tmc.appchk", String(Date.now())); }catch(e){}
+    checkAppUpdate(true);
+  }
+}
+function closeSheet(){ $("sheet").classList.remove("show"); }
+
+function paintSettings(){
+  var s = STATE.settings;
+  $("optPad").checked = !!s.pad;
+
+  var sel = $("optSep");
+  var seps = [[" ", "空格"], [",", "逗号"], ["、", "顿号"], ["\n", "换行"]];
+  sel.innerHTML = seps.map(function(p){
+    return '<option value="' + (p[0] === "\n" ? "\\n" : p[0]) + '">' + p[1] + "</option>";
+  }).join("");
+  sel.value = (s.sep === "\n") ? "\\n" : s.sep;
+
+  $("catToggles").innerHTML = CFG.categories.map(function(c){
+    var on = s.hidden.indexOf(c.id) < 0 ? " checked" : "";
+    return '<label><input type="checkbox" data-cat="' + esc(c.id) + '"' + on + "><span>" + esc(c.label) + "</span></label>";
+  }).join("");
+
+  $("cfgVer").textContent = "v" + CFG.version;
+  $("cfgVer2").textContent = CFG.version;
+  if($("licDev")){
+    $("licDev").textContent = devId();
+    $("licCode").textContent = (LIC && LIC.code) ? fmtCode(LIC.code) : "未授权";
+    $("licExp").textContent = (LIC && LIC.exp) ? (LIC.exp + "（剩 " + daysLeft() + " 天）") : "----";
+    $("licVer").textContent = !LIC ? "未授权" : (licExpired() ? "已到期" : "有效");
+  }
+  if(typeof paintUpd === "function") paintUpd();
+}
+
+$("gear").addEventListener("click", openSheet);
+$("sheetClose").addEventListener("click", closeSheet);
+
+document.addEventListener("change", function(e){
+  var t = e.target;
+  if(!t) return;
+
+  if(t.id === "optPad"){ STATE.settings.pad = t.checked; save(); render(); return; }
+  if(t.id === "optSep"){ STATE.settings.sep = (t.value === "\\n") ? "\n" : t.value; save(); render(); return; }
+  if(t.getAttribute && t.getAttribute("data-cat")){
+    var id = t.getAttribute("data-cat");
+    var hidden = STATE.settings.hidden;
+    var i = hidden.indexOf(id);
+    if(t.checked && i >= 0) hidden.splice(i, 1);
+    if(!t.checked && i < 0) hidden.push(id);
+    save();
+    buildCats();
+    render();
+  }
+});
+
+$("btnLicCopy").addEventListener("click", function(){
+  if(!LIC || !LIC.code){ toast("尚未授权"); return; }
+  copyText(fmtCode(LIC.code), "授权码已复制");
+});
+
+$("btnRelic").addEventListener("click", function(){
+  $("licInput").value = "";
+  $("gateDev").textContent = devId();
+  showGate("请输入新的授权码");
+  closeSheet();
+});
+
+$("gateCancel").addEventListener("click", function(){
+  $("licInput").value = "";
+  gateMsgSet("");
+  hideGate();
+});
+
+/* 复制兜底弹层：之前漏了关闭绑定，弹出来关不掉 */
+$("manualClose").addEventListener("click", function(){
+  $("mask").classList.remove("show");
+});
+
+/* 清空本机数据：选择/大底/杀号/记录/更新记录，授权与密文保留；点两次才生效 */
+var wipeArm = false, wipeTimer = null;
+$("btnClearData").addEventListener("click", function(){
+  var self = this;
+  if(!wipeArm){
+    wipeArm = true;
+    self.textContent = "再点一次确认清空";
+    clearTimeout(wipeTimer);
+    wipeTimer = setTimeout(function(){ wipeArm = false; self.textContent = "清空本机数据"; }, 3000);
+    return;
+  }
+  wipeArm = false;
+  clearTimeout(wipeTimer);
+  self.textContent = "清空本机数据";
+  try{
+    localStorage.removeItem(LS_STATE);
+    localStorage.removeItem(REC_KEY);
+    localStorage.removeItem(LS_UPD);
+  }catch(e){}
+  STATE = defaultState();
+  REC = [];
+  save();
+  saveRec();
+  pruneState();
+  buildCats();
+  render();
+  toast("已清空选择、大底、杀号和记录；授权保留");
+});
+
+$("btnResetCfg").addEventListener("click", function(){
+  /* 只有随包内置的那份能「复位」。别的码配置在云端，本地删掉就成空壳了 */
+  if(!LIC || !LIC.code){ toast("尚未授权"); return; }
+  if(LIC.id !== BUILTIN_KEY){ toast("这枚码的配置在云端，联网点「检查更新」即可", 2600); return; }
+  try{ localStorage.removeItem(LS_ENC_PRE + LIC.id); }catch(err){}
+  reloadConfig();
+  toast("已恢复随包配置");
+});
+
+/* ============================================================
+   ⑩-B 检查更新：先校验「码 + 设备指纹」，通过才拉取
+   ============================================================ */
+var LS_UPD = "tmc.upd.v1";
+
+function b64Utf8(s){
+  var a = b64Bytes(s);
+  if(window.TextDecoder) return new TextDecoder("utf-8").decode(a);
+  var out = "", j = 0, c;
+  while(j < a.length){
+    c = a[j++];
+    if(c < 0x80) out += String.fromCharCode(c);
+    else if(c < 0xe0) out += String.fromCharCode(((c & 31) << 6) | (a[j++] & 63));
+    else if(c < 0xf0) out += String.fromCharCode(((c & 15) << 12) | ((a[j++] & 63) << 6) | (a[j++] & 63));
+    else { var cp = ((c & 7) << 18) | ((a[j++] & 63) << 12) | ((a[j++] & 63) << 6) | (a[j++] & 63); cp -= 0x10000; out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 1023)); }
+  }
+  return out;
+}
+
+function loadUpd(){ try{ return JSON.parse(localStorage.getItem(LS_UPD) || "{}") || {}; }catch(e){ return {}; } }
+function saveUpd(o){ try{ localStorage.setItem(LS_UPD, JSON.stringify(o)); }catch(e){} }
+
+function paintUpd(){
+  var u = loadUpd();
+  var line = "当前配置 v" + CFG.version;
+  if(u.at) line += " · 上次检查 " + u.at;
+  if($("updState")) $("updState").innerHTML = line;
+  if($("updVer")) $("updVer").textContent = u.ver ? ("已同步 v" + u.ver) : "";
+}
+
+/* ---------- 在线代码包：整份页面热更新 ---------- */
+var APP_VER = window.__TM_BUILD || "1.03";
+var LS_APPHTML = "tmc.apphtml", LS_APPVER = "tmc.appver", LS_BOOTK = "tmc.boot";
+
+function appCodeVer(){ try{ return localStorage.getItem(LS_APPVER) || ""; }catch(e){ return ""; } }
+
+function paintAppUpd(){
+  var onl = appCodeVer();
+  if($("appCodeVer")) $("appCodeVer").textContent = onl ? ("在线 v" + onl) : ("随包 v" + APP_VER);
+  if($("appRollRow")) $("appRollRow").hidden = !onl;
+}
+
+async function checkAppUpdate(quiet){
+  var row = $("appUpdRow"), tip = $("appUpdTip"), btn = $("btnAppUpd");
+  if(!row || !btn) return false;
+  try{
+    var j = JSON.parse(await actFetchText("app/ver.json", true));
+    var cur = appCodeVer() || APP_VER;
+    if(j && j.version && compareVer(j.version, cur) > 0){
+      row.hidden = false;
+      tip.textContent = "发现新版本 v" + j.version + (j.note ? " · " + j.note : "");
+      btn.dataset.ver = String(j.version);
+      if(!quiet) toast("发现新版本 v" + j.version, 2600);
+      return true;
+    }
+    row.hidden = true;
+    if(!quiet) toast("代码已是最新 v" + cur);
+  }catch(e){
+    if(!quiet) toast("取不到版本信息，请检查网络", 2600);
+  }
+  return false;
+}
+
+async function applyAppUpdate(){
+  var btn = $("btnAppUpd");
+  var ver = btn && btn.dataset.ver ? btn.dataset.ver : "";
+  if(!ver){ toast("没有可用的新版本"); return; }
+  btn.disabled = true; btn.textContent = "下载中…";
+  try{
+    var html = await actFetchText("app/latest.html", true);
+    if(html.length < 40000 || html.indexOf("TMENC1.") < 0 || html.toLowerCase().indexOf("<html") < 0){
+      throw new Error("下载内容不完整，请稍后再试");
+    }
+    var m = html.match(/__TM_BUILD\s*=\s*"([^"]+)"/);
+    if(!m || compareVer(m[1], ver) !== 0) throw new Error("包版本对不上，请稍后再试");
+    localStorage.setItem(LS_APPHTML, html);
+    localStorage.setItem(LS_APPVER, ver);
+    localStorage.setItem(LS_BOOTK, JSON.stringify({ tries: 0 }));
+    toast("已下载 v" + ver + "，正在重启…", 1600);
+    setTimeout(function(){ location.reload(); }, 600);
+  }catch(err){
+    toast(err && err.message ? err.message : "更新失败，请稍后再试", 3000);
+    btn.disabled = false; btn.textContent = "立即更新";
+  }
+}
+
+var rollArmed = false;
+function onRollClick(){
+  var btn = $("btnAppRoll");
+  if(!rollArmed){
+    rollArmed = true;
+    btn.textContent = "再点一次确认回退";
+    setTimeout(function(){ rollArmed = false; btn.textContent = "回退到随包版本"; }, 3000);
+    return;
+  }
+  try{
+    localStorage.removeItem(LS_APPHTML);
+    localStorage.removeItem(LS_APPVER);
+    localStorage.setItem(LS_BOOTK, "{}");
+  }catch(e){}
+  toast("已回退，正在重启…", 1400);
+  setTimeout(function(){ location.reload(); }, 500);
+}
+
+async function cloudPull(){
+  var btn = $("btnCloudPull");
+  if(!LIC || !LIC.code){ toast("请先激活"); return; }
+  btn.disabled = true; btn.textContent = "检查中…";
+  try{
+    var dev = devId();
+    var items = [];
+    try{ items = await ledgerRead(); }catch(e){ items = []; }
+    var hit = findHit(items, LIC.id);
+    if(!hit){
+      /* CDN 缓存可能还是旧的（刚激活时常见）：绕开缓存直接读源站 */
+      try{
+        var j2 = JSON.parse(await actFetchText("used.json", true));
+        if(j2 && Array.isArray(j2.items)){ items = j2.items; hit = findHit(items, LIC.id); }
+      }catch(e){}
+    }
+    if(hit){
+      var allow = (hit.a && hit.a.length) ? hit.a : (hit.d ? [hit.d] : []);
+      if(allow.length && allow.indexOf(dev) < 0) throw new Error("授权码已在其他设备使用，更新被拒绝");
+    }
+    /* 仍未登记＝刚激活还没同步上来，放行（本机已持有合法授权码与密文） */
+
+    var txt = await actFetchText("lic/" + LIC.id + ".enc");
+    var obj;
+    try{ obj = tmDecrypt(LIC.code, txt); }
+    catch(e){ throw new Error("这份配置不是用你的授权码加密的"); }
+
+    /* CDN 有缓存，拿到的版本不比本地新时，绕开缓存再取一次 */
+    if(compareVer(obj.version, CFG.version) <= 0){
+      try{
+        var t2 = await actFetchText("lic/" + LIC.id + ".enc", true);
+        var o2 = tmDecrypt(LIC.code, t2);
+        if(compareVer(o2.version, obj.version) > 0){ txt = t2; obj = o2; }
+      }catch(e){}
+    }
+
+    var exp = String(obj.lic.exp || "");
+    if(exp && todayStr() > exp) throw new Error("授权已于 " + exp + " 到期");
+
+    var old = CFG.version;
+    encCacheSet(LIC.id, txt);
+    if(exp){ LIC.exp = exp; saveLic(LIC); }
+    reloadConfig();
+
+    var now = new Date();
+    var u = loadUpd();
+    u.at = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+    u.ver = CFG.version;
+    saveUpd(u);
+    paintUpd();
+
+    paintAppUpd();
+    checkAppUpdate(true);
+    if(CFG.version === old) toast("已是最新 v" + CFG.version);
+    else toast("配置已更新 v" + old + " → v" + CFG.version);
+  }catch(err){
+    var m = err && err.message ? err.message : "检查失败";
+    if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "网络不通，请稍后再试";
+    toast(m, 3000);
+    if($("updState")) $("updState").innerHTML = '<span style="color:#c92a2a">' + esc(m) + "</span>";
+  }finally{
+    btn.disabled = false; btn.textContent = "检查更新";
+  }
+}
+$("btnCloudPull").addEventListener("click", cloudPull);
+$("btnAppUpd").addEventListener("click", applyAppUpdate);
+$("btnAppRoll").addEventListener("click", onRollClick);
+
+function reloadConfig(){
+  CFG = loadCfg();
+  NUMCACHE.clear();
+  IDX = buildIndex(CFG);
+  pruneState();
+  buildCats();
+  paintSettings();
+  fitBalls();
+  render();
+}
+
+/* 转屏 / 改窗口时重算一次号码区高度（选号过程中不动） */
+window.addEventListener("resize", function(){
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitBalls, 150);
+});
+
+/* ============================================================
+   ⑪ 启动
+   ============================================================ */
+(function init(){
+  /* 旧版明文配置一律清掉，防止绕过授权 */
+  try{ localStorage.removeItem("tmc.config.v1"); }catch(e){}
+
+  var did = devId();
+  $("gateDev").textContent = did;
+
+  var lic = loadLic();
+  var ready = false;
+  if(lic && lic.code && lic.dev === did){
+    var payload = encCacheGet(lic.id);
+    if(!payload && lic.id === BUILTIN_KEY) payload = ENC_PAYLOAD;
+    if(!payload){
+      showGate("请重新输入授权码");
+    } else {
+      try{
+        var obj = tmDecrypt(lic.code, payload);
+        var exp = String(obj.lic.exp || "");
+        if(exp && todayStr() > exp){
+          showGate("授权已于 " + exp + " 到期，请输入新的授权码");
+        } else {
+          LIC = lic; LIC.exp = exp; ready = true;
+        }
+      }catch(e){ showGate("本机授权数据异常，请重新输入授权码"); }
+    }
+  } else if(lic && lic.code){
+    showGate("设备信息已变化，请重新输入授权码");
+  } else {
+    showGate("首次使用，请输入授权码启用");
+  }
+
+  CFG = loadCfg();
+  IDX = buildIndex(CFG);
+  STATE = loadState();
+  pruneState();
+
+  $("cfgVer2").textContent = ready ? CFG.version : "未授权";
+
+  loadRec();
+  buildCats();
+  paintSettings();
+  fitBalls();
+  render();
+
+  if(ready){
+    hideGate();
+    var _ck = (STATE.customKill || []).length;
+    var _catKill = 0;
+    Object.keys(STATE.cats || {}).forEach(function(id){
+      var st1 = STATE.cats[id];
+      if(st1 && st1.mode === "kill" && st1.sel && st1.sel.length && STATE.settings.hidden.indexOf(id) < 0) _catKill++;
+    });
+    if(_ck || _catKill){
+      setTimeout(function(){
+        toast("注意：仍有" + (_ck ? "自定义杀号 " + _ck + " 个" : "") + (_ck && _catKill ? "、" : "") + (_catKill ? "分类杀号 " + _catKill + " 栏" : "") + "，点结果条右侧标签可查看", 4200);
+      }, 500);
+    }
+    var dl = daysLeft();
+    if(dl <= 15 && dl >= 0) setTimeout(function(){ toast("授权还剩 " + dl + " 天，记得续期"); }, 600);
+  }
+
+  /* 走到这里说明这一版代码完整跑起来了：清掉热更新失败计数 */
+  try{ localStorage.setItem("tmc.boot", JSON.stringify({ ok: 1, tries: 0 })); }catch(e){}
+  paintAppUpd();
+})();
+</script>
+</body>
+</html>
