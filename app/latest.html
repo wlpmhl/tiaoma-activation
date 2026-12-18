@@ -1910,7 +1910,7 @@ async function checkAppUpdate(quiet){
   try{
     var j = JSON.parse(await actFetchText("app/ver.json", true));
     var cur = appCodeVer() || APP_VER;
-    if(j && j.version && compareVer(j.version, cur) > 0){
+    if(j && j.version && (await compareVer(j.version, cur)) > 0){
       row.hidden = false;
       tip.textContent = "发现新版本 v" + j.version + (j.note ? " · " + j.note : "");
       btn.dataset.ver = String(j.version);
@@ -1936,7 +1936,7 @@ async function applyAppUpdate(){
       throw new Error("下载内容不完整，请稍后再试");
     }
     var m = html.match(/__TM_BUILD\s*=\s*"([^"]+)"/);
-    if(!m || compareVer(m[1], ver) !== 0) throw new Error("包版本对不上，请稍后再试");
+    if(!m || (await compareVer(m[1], ver)) !== 0) throw new Error("包版本对不上，请稍后再试");
     localStorage.setItem(LS_APPHTML, html);
     localStorage.setItem(LS_APPVER, ver);
     localStorage.setItem(LS_BOOTK, JSON.stringify({ tries: 0 }));
