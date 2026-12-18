@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>挑码助手</title>
-<script>window.__TM_BUILD = "1.04"; window.__TM_HOT = true;</script>
+<script>window.__TM_BUILD = "1.05"; window.__TM_HOT = true;</script>
 <script>
 /* 在线代码包引导：本地存有比随包更新的整份页面时，就在同一窗口内换掉文档 */
 (function(){
@@ -51,10 +51,11 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 .wrap{max-width:560px;margin:0 auto;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 
 /* 顶栏：跟随页面一起滚动，不吸顶 */
-.hdr{background:#12339c;color:#fff;display:flex;align-items:center;justify-content:center;padding:14px 16px;position:relative}
+.hdr{background:#0f7a46;color:#fff;display:flex;align-items:center;justify-content:center;padding:14px 16px;position:relative}
 .hdr h1{font-size:17px;font-weight:600;letter-spacing:3px;margin:0}
-.gear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#fff;font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}
-.gear:active{background:rgba(255,255,255,.18)}
+.gear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:rgba(255,255,255,.12);color:#fff;line-height:1;display:flex;align-items:center;justify-content:center;border-radius:11px;padding:0}
+.gear:active{background:rgba(255,255,255,.26)}
+.gear svg{width:20px;height:20px;display:block}
 
 /* 展示卡 */
 .panel{background:#fff;margin:10px;border-radius:10px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -65,11 +66,11 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 .ops6 button:active{background:#eef1f6}
 .segs{display:flex;gap:6px;background:#eef1f6;padding:4px;border-radius:9px;margin-bottom:10px}
 .segs .seg{flex:1;height:32px;border:0;background:transparent;border-radius:7px;font-size:13px;color:#5a6474}
-.segs .seg.on{background:#fff;color:#12339c;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.segs .seg.on{background:#fff;color:#0f7a46;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 #pickInput{width:100%;height:64px;border:1px solid #dfe3ea;border-radius:8px;padding:8px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:none;box-sizing:border-box}
 .tip{display:flex;gap:8px;align-items:center;font-size:11px;color:#98a1b0;margin:6px 2px 8px}
 .tip span{flex:1;line-height:1.5}
-.mini{flex:0 0 auto;border:1px solid #cfd6e2;background:#fff;border-radius:6px;font-size:12px;padding:5px 10px;color:#12339c;line-height:1.2}
+.mini{flex:0 0 auto;border:1px solid #cfd6e2;background:#fff;border-radius:6px;font-size:12px;padding:5px 10px;color:#0f7a46;line-height:1.2}
 .mini:active{background:#eef1f6}
 /* 号码区：带外框、高度按 49 个号码排满算，选多选少都不跳 */
 .balls{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-content:start;justify-items:center;padding:8px;overflow-y:auto;height:222px;border:1px solid #dfe3ea;border-radius:8px;background:#fafbfc}
@@ -81,10 +82,10 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 .stats{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#7b8494;padding:0 2px 9px;gap:8px}
 .kchip{font:inherit;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(160deg,#ffa64d,#ef7d16);border:0;border-radius:999px;padding:3px 10px;line-height:1.4;flex:0 0 auto;cursor:pointer}
 .kchip[hidden]{display:none}
-.stats b{color:#12339c;font-size:14px}
+.stats b{color:#0f7a46;font-size:14px}
 .ops{display:flex;gap:8px}
 .ops button{flex:1;height:38px;border:1px solid #cfd6e2;background:#fff;border-radius:8px;font-size:14px;color:#2a3242;padding:0}
-.ops button.primary{border-color:#12339c;color:#12339c;font-weight:600}
+.ops button.primary{border-color:#0f7a46;color:#0f7a46;font-weight:600}
 .ops button:active{background:#eef1f6}
 
 /* 分类行 */
@@ -98,7 +99,7 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 .cat.added{background:#18a058;border-color:#18a058;color:#fff;font-weight:600}
 .cat{height:34px;border:1px solid #c9d0dc;background:#fff;border-radius:7px;font-size:13px;color:#2a3242;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cat:active{background:#e9edf5}
-.cat.on{background:#12339c;border-color:#12339c;color:#fff;font-weight:600}
+.cat.on{background:#0f7a46;border-color:#0f7a46;color:#fff;font-weight:600}
 .modes{display:flex;gap:6px;flex:0 0 auto}
 .mbtn{width:34px;height:34px;border:1px solid #c9d0dc;background:#fff;border-radius:7px;font-size:13px;color:#98a1b0;padding:0}
 .mbtn:active{background:#e9edf5}
@@ -108,7 +109,7 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 /* 设置面板 */
 .sheet{position:fixed;inset:0;background:#f2f4f7;z-index:120;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet.show{display:block}
-.sheet-hd{position:sticky;top:0;background:#12339c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-size:16px;font-weight:600;z-index:2}
+.sheet-hd{position:sticky;top:0;background:#0f7a46;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-size:16px;font-weight:600;z-index:2}
 .sheet-hd button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:14px;padding:6px 13px;border-radius:15px}
 .sheet-bd{padding:10px 10px 50px;max-width:560px;margin:0 auto}
 .grp{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px}
@@ -127,7 +128,7 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 .btnline button.danger{color:#c92a2a;border-color:#f0c2c2}
 .btnline button:active{background:#eef1f6}
 .inp{width:100%;height:38px;margin-top:8px;border:1px solid #dfe3ea;border-radius:8px;padding:0 10px;font-size:13px;background:#fff;color:#2a3242;-webkit-appearance:none}
-.inp:focus{outline:0;border-color:#12339c}
+.inp:focus{outline:0;border-color:#0f7a46}
 .hint{font-size:11.5px;color:#8b93a3;line-height:1.6;margin:8px 0 0}
 .hint b{color:#5a6478;font-weight:600}
 .cstate{font-size:11.5px;color:#8b93a3;margin-top:8px;line-height:1.6}
@@ -147,31 +148,31 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 #manualBox{width:100%;height:120px;border:1px solid #dfe3ea;border-radius:8px;padding:8px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;resize:none}
 .modal{padding-bottom:14px}
 .ops2{margin-top:8px}
-.badge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:2px;border-radius:8px;background:#12339c;color:#fff;font-size:11px;font-weight:600;vertical-align:1px}
+.badge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:2px;border-radius:8px;background:#0f7a46;color:#fff;font-size:11px;font-weight:600;vertical-align:1px}
 .badge[hidden]{display:none}
 .modal-l{max-height:78vh;display:flex;flex-direction:column}
 .reclist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:2px 0 10px}
 .rec{border:1px solid #e2e6ee;border-radius:9px;padding:8px 9px;margin-bottom:8px;background:#fafbfe}
 .rec-h{display:flex;align-items:baseline;gap:6px;font-size:11px;color:#8b93a3}
-.rec-h b{color:#12339c;font-size:12px}
+.rec-h b{color:#0f7a46;font-size:12px}
 .rec-h em{margin-left:auto;font-style:normal;color:#2a3242}
 .rec-n{margin:5px 0 7px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#2a3242;word-break:break-all;max-height:58px;overflow:hidden}
 .rec-a{display:flex;gap:8px}
-.rec-a button{flex:1;height:30px;border:1px solid #cfd6e2;background:#fff;border-radius:6px;font-size:12px;color:#12339c}
+.rec-a button{flex:1;height:30px;border:1px solid #cfd6e2;background:#fff;border-radius:6px;font-size:12px;color:#0f7a46}
 .rec-a button.del{color:#c92a2a;border-color:#f0c2c2}
 .rec-empty{padding:22px 0;text-align:center;color:#a2a9b8;font-size:12px}
-.wide{margin-top:8px;width:100%;height:40px;border:0;border-radius:8px;background:#12339c;color:#fff;font-size:15px}
+.wide{margin-top:8px;width:100%;height:40px;border:0;border-radius:8px;background:#0f7a46;color:#fff;font-size:15px}
 .ballgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0 10px;justify-items:center}
 .ballgrid.scroll{max-height:44vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
 .ballgrid .ball{width:100%;max-width:40px;aspect-ratio:1/1;height:auto;font-size:12px;border:0;padding:0;transition:transform .08s,opacity .12s}
 .ballgrid .ball:active{transform:scale(.92)}
 .ballgrid .ball.off{opacity:.4;filter:saturate(.55)}
-.ballgrid .ball.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #12339c}
+.ballgrid .ball.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #0f7a46}
 .ballgrid .ball.dead{background:#cdd2dc;color:#fff;box-shadow:none;opacity:1;filter:none}
 .pick button{height:30px;border:1px solid #cfd6e2;background:#fff;border-radius:5px;font-size:12px;color:#2a3242;padding:0}
-.pick button.on{background:#12339c;border-color:#12339c;color:#fff;font-weight:600}
+.pick button.on{background:#0f7a46;border-color:#0f7a46;color:#fff;font-weight:600}
 .muted{font-weight:400;color:#8b93a3;font-size:12px}
-.btnline button.main{color:#fff;background:#12339c;border-color:#12339c;font-weight:600}
+.btnline button.main{color:#fff;background:#0f7a46;border-color:#0f7a46;font-weight:600}
 .btnline button:disabled{color:#b7bec9;border-color:#e2e6ee;background:#f5f6f9}
 
 /* 分类行可自定义列数，窄屏自动降档，避免文字被裁 */
@@ -189,21 +190,21 @@ body{background:#f2f4f7;color:#1f2430;font:15px/1.4 -apple-system,BlinkMacSystem
 /* 兜底：把长按选择 / 粘贴菜单强行放开（有些容器会全局禁掉） */
 #manualBox{-webkit-user-select:text !important;user-select:text !important;-webkit-touch-callout:default !important}
 input,textarea{-webkit-user-select:text !important;user-select:text !important}
-#manualClose{margin-top:10px;width:100%;height:38px;border:0;border-radius:8px;background:#12339c;color:#fff;font-size:14px}
+#manualClose{margin-top:10px;width:100%;height:38px;border:0;border-radius:8px;background:#0f7a46;color:#fff;font-size:14px}
 .gate-cancel{margin-top:8px;width:100%;height:36px;border:1px solid #cfd6e2;border-radius:8px;background:#fff;color:#465063;font-size:13px}
 
 /* 授权门 */
-.gate{position:fixed;inset:0;z-index:300;background:linear-gradient(170deg,#12339c 0%,#0b1f5c 56%,#121a2b 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.gate{position:fixed;inset:0;z-index:300;background:linear-gradient(170deg,#0f7a46 0%,#063a22 56%,#121a2b 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
 .gate.show{display:flex}
 .gate-box{width:100%;max-width:400px;background:#fff;border-radius:16px;padding:22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.38)}
-.gate-logo{font-size:19px;font-weight:700;color:#12339c;letter-spacing:5px;text-align:center}
+.gate-logo{font-size:19px;font-weight:700;color:#0f7a46;letter-spacing:5px;text-align:center}
 .gate-sub{font-size:12.5px;color:#8b93a3;text-align:center;margin:7px 0 15px;line-height:1.6}
 .gate-row{background:#f5f7fb;border-radius:10px;padding:10px 12px;font-size:12px;color:#5a6478;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.gate-row b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;color:#12339c;letter-spacing:.5px}
+.gate-row b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;color:#0f7a46;letter-spacing:.5px}
 .gate-inp{width:100%;height:46px;border:1px solid #cfd6e2;border-radius:10px;padding:0 12px;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;text-transform:uppercase;background:#fff;color:#1f2430;-webkit-user-select:text;user-select:text}
-.gate-inp:focus{outline:0;border-color:#12339c}
+.gate-inp:focus{outline:0;border-color:#0f7a46}
 button:focus,button:focus-visible,.ball:focus{outline:0 !important}
-#btnActivate{width:100%;height:46px;margin-top:12px;border:0;border-radius:10px;background:#12339c;color:#fff;font-size:16px;font-weight:600}
+#btnActivate{width:100%;height:46px;margin-top:12px;border:0;border-radius:10px;background:#0f7a46;color:#fff;font-size:16px;font-weight:600}
 #btnActivate:active{background:#0d2879}
 #btnActivate:disabled{background:#98a1b0}
 .gate-msg{min-height:18px;font-size:12.5px;color:#c92a2a;margin-top:10px;line-height:1.6;text-align:center}
@@ -234,7 +235,12 @@ button:focus,button:focus-visible,.ball:focus{outline:0 !important}
   <div class="top">
     <div class="hdr">
       <h1>挑码助手</h1>
-      <button class="gear" id="gear" aria-label="设置">&#9881;</button>
+      <button class="gear" id="gear" aria-label="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.1"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.66 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9.1A1.7 1.7 0 0 0 10.13 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9.1a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.03z"/>
+        </svg>
+      </button>
     </div>
 
     <div class="panel">
@@ -315,7 +321,7 @@ button:focus,button:focus-visible,.ball:focus{outline:0 !important}
       <div class="btnline"><button id="btnClearData" class="danger">清空本机数据</button></div>
     </div>
 
-    <p class="foot">挑码助手 <span id="appVer">1.04</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
+    <p class="foot">挑码助手 <span id="appVer">1.05</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
   </div>
 </div>
 
