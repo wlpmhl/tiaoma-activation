@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>挑码助手</title>
-<script>window.__TM_BUILD = "1.06"; window.__TM_HOT = true;</script>
+<script>window.__TM_BUILD = "1.07"; window.__TM_HOT = true;</script>
 <script>
 /* 在线代码包引导：本地存有比随包更新的整份页面时，就在同一窗口内换掉文档 */
 (function(){
@@ -38,9 +38,21 @@
       return;
     }
     localStorage.setItem("tmc.boot", JSON.stringify(bt));
-    document.open();
-    document.write(html);
-    document.close();
+    /* 等本页解析完再换页：解析中途 document.write，原页面的剩余部分会继续塞进来，
+       和新页面叠成两层（颜色、按钮全乱） */
+    var swap = function(){
+      try{
+        window.__tmHot = 1;
+        document.open();
+        document.write(html);
+        document.close();
+      }catch(e){}
+    };
+    if(document.readyState === "loading"){
+      document.addEventListener("DOMContentLoaded", function(){ setTimeout(swap, 0); }, { once: true });
+    } else {
+      swap();
+    }
   }catch(e){}
 })();
 </script>
@@ -321,7 +333,7 @@ button:focus,button:focus-visible,.ball:focus{outline:0 !important}
       <div class="btnline"><button id="btnClearData" class="danger">清空本机数据</button></div>
     </div>
 
-    <p class="foot">挑码助手 <span id="appVer">1.06</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
+    <p class="foot">挑码助手 <span id="appVer">1.07</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
   </div>
 </div>
 
@@ -2169,8 +2181,22 @@ window.addEventListener("resize", function(){
   }
 
   /* 走到这里说明这一版代码完整跑起来了：清掉热更新失败计数 */
-  try{ localStorage.setItem("tmc.boot", JSON.stringify({ ok: 1, tries: 0 })); }catch(e){}
+  if(window.__tmHot){ try{ localStorage.setItem("tmc.boot", JSON.stringify({ ok: 1, tries: 0 })); }catch(e){} }
   paintAppUpd();
+
+  /* 老版本写热更新包时会把新旧两页叠在一起（顶栏变蓝、按钮重复）：整页只剩一份 */
+  function tmSelfHeal(){
+    try{
+      if(document.querySelectorAll("#appVer").length <= 1) return;
+      var h = "";
+      try{ h = localStorage.getItem("tmc.apphtml") || ""; }catch(e){ return; }
+      if(!h) return;
+      window.__tmBooted = 1;
+      document.open(); document.write(h); document.close();
+    }catch(e){}
+  }
+  if(document.readyState === "complete") setTimeout(tmSelfHeal, 0);
+  else window.addEventListener("load", function(){ setTimeout(tmSelfHeal, 60); });
 })();
 </script>
 </body>
