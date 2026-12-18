@@ -628,6 +628,16 @@ async function actFetchText(rel, forceRaw){
   throw err;
 }
 
+/* 走 GitHub API 直接取仓库文件：CDN 刚发版会有缓存，这条路是实时的 */
+async function ghContents(path){
+  var url = "https://api.github.com/repos/wlpmhl/tiaoma-activation/contents/" + path + "?ref=main&t=" + Date.now();
+  var res = await fetch(url, { headers: { Authorization: "token " + GH_TOKEN, Accept: "application/vnd.github+json" }, cache: "no-store" });
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  var j = await res.json();
+  if(!j || !j.content) throw new Error("内容为空");
+  return b64Utf8(j.content.replace(/\s/g, ""));
+}
+
 function findHit(items, key){
   for(var i = 0; i < items.length; i++){
     if(items[i] && items[i].k === key) return items[i];
@@ -1908,7 +1918,7 @@ async function checkAppUpdate(quiet){
   var row = $("appUpdRow"), tip = $("appUpdTip"), btn = $("btnAppUpd");
   if(!row || !btn) return false;
   try{
-    var j = JSON.parse(await actFetchText("app/ver.json"));
+    var j = JSON.parse(await ghContents("app/ver.json").catch(function(){ return actFetchText("app/ver.json"); }));
     var cur = appCodeVer() || APP_VER;
     if(j && j.version && (await compareVer(j.version, cur)) > 0){
       row.hidden = false;
@@ -1931,7 +1941,7 @@ async function applyAppUpdate(){
   if(!ver){ toast("没有可用的新版本"); return; }
   btn.disabled = true; btn.textContent = "下载中…";
   try{
-    var html = await actFetchText("app/latest.html");
+    var html = await ghContents("app/latest.html").catch(function(){ return actFetchText("app/latest.html"); });
     if(html.length < 40000 || html.indexOf("TMENC1.") < 0 || html.toLowerCase().indexOf("<html") < 0){
       throw new Error("下载内容不完整，请稍后再试");
     }
