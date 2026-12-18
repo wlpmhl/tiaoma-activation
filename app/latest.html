@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>挑码助手</title>
-<script>window.__TM_BUILD = "1.03"; window.__TM_HOT = true;</script>
+<script>window.__TM_BUILD = "1.04"; window.__TM_HOT = true;</script>
 <script>
 /* 在线代码包引导：本地存有比随包更新的整份页面时，就在同一窗口内换掉文档 */
 (function(){
@@ -315,7 +315,7 @@ button:focus,button:focus-visible,.ball:focus{outline:0 !important}
       <div class="btnline"><button id="btnClearData" class="danger">清空本机数据</button></div>
     </div>
 
-    <p class="foot">挑码助手 <span id="appVer">1.03</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
+    <p class="foot">挑码助手 <span id="appVer">1.04</span> · 配置版本 <span id="cfgVer2">1.02</span></p>
   </div>
 </div>
 
@@ -427,6 +427,18 @@ var GH_TOKEN = ["ghp_gvuTiN", "Zba2ZQujI9", "HQ5oKWDYpQ", "4EOu0EvLfN"].join("")
 var ACT_CDN = "https://cdn.jsdelivr.net/gh/wlpmhl/tiaoma-activation@main/";
 var ACT_RAW = "https://raw.githubusercontent.com/wlpmhl/tiaoma-activation/main/";
 var ACT_API = "https://api.github.com/repos/wlpmhl/tiaoma-activation/contents/";
+/* 多通道：国内网络对单个域名时通时不通，逐个试，谁先回用谁 */
+var ACT_MIRRORS = [
+  ACT_CDN,
+  "https://fastly.jsdelivr.net/gh/wlpmhl/tiaoma-activation@main/",
+  "https://gcore.jsdelivr.net/gh/wlpmhl/tiaoma-activation@main/",
+  "https://testingcf.jsdelivr.net/gh/wlpmhl/tiaoma-activation@main/",
+  "https://cdn.statically.io/gh/wlpmhl/tiaoma-activation/main/",
+  ACT_RAW,
+  "https://ghproxy.net/https://raw.githubusercontent.com/wlpmhl/tiaoma-activation/main/",
+  "https://gh-proxy.com/https://raw.githubusercontent.com/wlpmhl/tiaoma-activation/main/"
+];
+var FETCH_MS = 9000;
 
 var SHA256 = (function(){
   var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
@@ -612,18 +624,32 @@ async function compareVer(a, b){
   return 0;
 }
 
+async function fetchTextTimeout(url, ms){
+  var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, ms || FETCH_MS) : null;
+  try{
+    var res = await fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined });
+    if(!res.ok){ var e = new Error("HTTP " + res.status); e.status = res.status; throw e; }
+    return await res.text();
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+
 async function actFetchText(rel, forceRaw){
-  var urls = forceRaw ? [ACT_RAW + rel] : [ACT_CDN + rel, ACT_RAW + rel];
-  var last = "", all404 = true;
+  var urls = forceRaw ? [ACT_RAW].concat(ACT_MIRRORS) : ACT_MIRRORS;
+  var last = "", all404 = true, tried = 0;
   for(var i = 0; i < urls.length; i++){
     try{
-      var res = await fetch(urls[i] + (urls[i].indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" });
-      if(res.ok) return await res.text();
-      last = "HTTP " + res.status;
-      if(res.status !== 404) all404 = false;
-    }catch(e){ last = (e && e.message) || "网络错误"; all404 = false; }
+      tried++;
+      return await fetchTextTimeout(urls[i] + rel + (rel.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), FETCH_MS);
+    }catch(e){
+      if(e && e.status === 404){ last = "HTTP 404"; continue; }
+      all404 = false;
+      last = (e && (e.name === "AbortError" ? "超时" : e.message)) || "网络错误";
+    }
   }
-  var err = new Error("拉取失败（" + last + "），请检查网络");
+  var err = new Error(all404 ? ("文件不存在（" + last + "）") : ("连不上服务器（试了 " + tried + " 个地址：" + last + "）"));
   err.code = all404 ? 404 : 0;
   throw err;
 }
@@ -735,16 +761,21 @@ async function doActivate(){
         if(j3 && Array.isArray(j3.items)){ items = j3.items; hit = findHit(items, key); }
       }catch(e){}
     }
+    var pending = 0;
     if(hit){
       var allow = (hit.a && hit.a.length) ? hit.a : (hit.d ? [hit.d] : []);
       if(allow.indexOf(dev) < 0) throw new Error("该授权码已绑定其他设备，不能重复使用");
     } else {
-      await ledgerAppend({ k: key, a: [dev], at: new Date().toISOString().slice(0, 10), exp: exp });
+      /* 登记表写在 GitHub 接口上，国内网络时不时连不上：写不进去也先让用户用起来，
+         记一个待登记标记，下次联网时补；补的时候如果发现已被别的设备占走，再拒绝 */
+      try{
+        await ledgerAppend({ k: key, a: [dev], at: new Date().toISOString().slice(0, 10), exp: exp });
+      }catch(e){ pending = 1; }
     }
 
     /* 4. 落本地 */
     encCacheSet(key, enc);
-    LIC = { code: normCode(raw), dev: dev, exp: exp, at: new Date().toISOString().slice(0, 10), id: key };
+    LIC = { code: normCode(raw), dev: dev, exp: exp, at: new Date().toISOString().slice(0, 10), id: key, pending: pending };
     saveLic(LIC);
     gateMsgSet("激活成功，有效期至 " + exp, true);
     reloadConfig();
@@ -1996,7 +2027,13 @@ async function cloudPull(){
       var allow = (hit.a && hit.a.length) ? hit.a : (hit.d ? [hit.d] : []);
       if(allow.length && allow.indexOf(dev) < 0) throw new Error("授权码已在其他设备使用，更新被拒绝");
     }
-    /* 仍未登记＝刚激活还没同步上来，放行（本机已持有合法授权码与密文） */
+    /* 仍未登记＝刚激活还没同步上来，放行（本机已持有合法授权码与密文）；顺手补登记 */
+    if(!hit && LIC.pending){
+      try{
+        await ledgerAppend({ k: LIC.id, a: [dev], at: new Date().toISOString().slice(0, 10), exp: String(LIC.exp || "") });
+        LIC.pending = 0; saveLic(LIC);
+      }catch(e){}
+    }
 
     var txt = await actFetchText("lic/" + LIC.id + ".enc");
     var obj;
