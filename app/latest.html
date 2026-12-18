@@ -1908,7 +1908,7 @@ async function checkAppUpdate(quiet){
   var row = $("appUpdRow"), tip = $("appUpdTip"), btn = $("btnAppUpd");
   if(!row || !btn) return false;
   try{
-    var j = JSON.parse(await actFetchText("app/ver.json", true));
+    var j = JSON.parse(await actFetchText("app/ver.json"));
     var cur = appCodeVer() || APP_VER;
     if(j && j.version && (await compareVer(j.version, cur)) > 0){
       row.hidden = false;
@@ -1931,7 +1931,7 @@ async function applyAppUpdate(){
   if(!ver){ toast("没有可用的新版本"); return; }
   btn.disabled = true; btn.textContent = "下载中…";
   try{
-    var html = await actFetchText("app/latest.html", true);
+    var html = await actFetchText("app/latest.html");
     if(html.length < 40000 || html.indexOf("TMENC1.") < 0 || html.toLowerCase().indexOf("<html") < 0){
       throw new Error("下载内容不完整，请稍后再试");
     }
